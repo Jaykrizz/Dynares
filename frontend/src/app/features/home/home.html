@@ -1,0 +1,71 @@
+<section class="hero">
+  <p class="eyebrow">Resume builder</p>
+  <h1>Build resumes that get noticed</h1>
+  <p class="muted intro">
+    DynaRes is where you will create, preview, and download your resumes. The project foundation is
+    in place.
+  </p>
+</section>
+
+<section class="card status" aria-labelledby="status-title">
+  <div class="status-head">
+    <h2 id="status-title">System status</h2>
+    <button class="btn btn-primary" type="button" (click)="refresh()" [disabled]="loading()">
+      {{ loading() ? 'Checking…' : 'Check again' }}
+    </button>
+  </div>
+
+  <ul class="checks" aria-live="polite">
+    <li>
+      <span class="dot ok" aria-hidden="true"></span>
+      <span class="label">Web app</span>
+      <span class="value">Running · {{ appEnvironment }}</span>
+    </li>
+    @if (status(); as s) {
+      <li>
+        <span class="dot ok" aria-hidden="true"></span>
+        <span class="label">API</span>
+        <span class="value">Running · {{ s.environment }}</span>
+      </li>
+      <li>
+        <span
+          class="dot"
+          [class.ok]="s.database.connected"
+          [class.bad]="!s.database.connected"
+          aria-hidden="true"
+        ></span>
+        <span class="label">MySQL</span>
+        <span class="value">{{ s.database.connected ? 'Connected' : 'Not connected' }}</span>
+      </li>
+      @if (s.database.connected) {
+        <li>
+          <span
+            class="dot"
+            [class.ok]="s.database.latestMigration && s.database.pendingMigrations === 0"
+            [class.bad]="!s.database.latestMigration || s.database.pendingMigrations > 0"
+            aria-hidden="true"
+          ></span>
+          <span class="label">Migrations</span>
+          <span class="value">
+            {{ s.database.latestMigration ?? 'None applied' }}
+            @if (s.database.pendingMigrations > 0) {
+              · {{ s.database.pendingMigrations }} pending
+            }
+          </span>
+        </li>
+      }
+    } @else if (failed()) {
+      <li>
+        <span class="dot bad" aria-hidden="true"></span>
+        <span class="label">API</span>
+        <span class="value">Cannot reach the API</span>
+      </li>
+    } @else {
+      <li>
+        <span class="dot" aria-hidden="true"></span>
+        <span class="label">API</span>
+        <span class="value">Checking…</span>
+      </li>
+    }
+  </ul>
+</section>

@@ -1,0 +1,15 @@
+@host = http://localhost:5080
+
+GET {{host}}/health
+
+###
+
+GET {{host}}/health/live
+
+###
+
+GET {{host}}/api/system/status
+
+###
+
+GET {{host}}/openapi/v1.json

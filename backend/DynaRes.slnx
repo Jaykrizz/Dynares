@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DynaRes.Api/DynaRes.Api.csproj" />
+    <Project Path="src/DynaRes.Application/DynaRes.Application.csproj" />
+    <Project Path="src/DynaRes.Domain/DynaRes.Domain.csproj" />
+    <Project Path="src/DynaRes.Infrastructure/DynaRes.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DynaRes.Api.Tests/DynaRes.Api.Tests.csproj" />
+  </Folder>
+</Solution>
