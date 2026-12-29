@@ -8,6 +8,8 @@ import { BeforeLogout } from '../../core/auth.guards';
 import { AuthService } from '../../core/auth.service';
 import { FormErrors } from '../../shared/form-state';
 import { LIMITS, move, newCustomSection, ResumeSection } from '../resumes/resume.model';
+import { DesignPanel } from '../templates/design-panel';
+import { ResumePreview } from '../templates/resume-preview';
 import { ContactEditor } from './contact-editor';
 import { ResumeEditorStore } from './resume-editor.store';
 import { SectionEditor } from './section-editor';
@@ -15,7 +17,16 @@ import { SectionEditor } from './section-editor';
 @Component({
   selector: 'app-editor',
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe, FormErrors, ContactEditor, SectionEditor],
+  imports: [
+    RouterLink,
+    FormsModule,
+    DatePipe,
+    FormErrors,
+    ContactEditor,
+    SectionEditor,
+    DesignPanel,
+    ResumePreview,
+  ],
   providers: [ResumeEditorStore],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
@@ -34,6 +45,8 @@ export class Editor {
   protected readonly loadErrors = signal<string[]>([]);
   protected readonly selected = signal('contact');
   protected readonly addingSection = signal(false);
+  protected readonly view = signal<'edit' | 'preview'>('edit');
+  protected readonly zoom = signal<number | null>(null);
   protected newSectionTitle = '';
 
   protected readonly issueAreas = computed(() => new Set(this.store.issues().map((i) => i.area)));

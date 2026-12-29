@@ -63,6 +63,7 @@ public sealed class ResumeService(IResumeRepository resumes, TimeProvider clock)
         var v = new ResumeValidator();
         v.Title(command.Title);
         v.TemplateKey(templateKey);
+        v.Style(templateKey, content.Style);
         var json = Serialize(content, v);
         if (!v.IsValid)
         {
@@ -91,6 +92,7 @@ public sealed class ResumeService(IResumeRepository resumes, TimeProvider clock)
         var v = new ResumeValidator();
         v.Title(command.Title);
         v.TemplateKey(command.TemplateKey);
+        v.Style(command.TemplateKey, command.Content?.Style);
         RequireVersion(command.Version, v);
         var json = Serialize(command.Content, v);
         if (!v.IsValid)

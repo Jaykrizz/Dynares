@@ -104,121 +104,184 @@
       </div>
     }
 
-    <fieldset class="layout" [disabled]="!!store.recoverable()">
-      <nav class="card sidebar" aria-label="Resume sections">
-        <ul class="nav-list">
-          <li class="nav-item" [class.active]="!current()">
-            <button
-              class="nav-select"
-              type="button"
-              (click)="select('contact')"
-              [attr.aria-current]="!current() ? 'true' : null"
-            >
-              Contact details
-              @if (issueAreas().has('contact')) {
-                <span class="dot bad" aria-label="Has errors"></span>
-              }
-            </button>
-          </li>
-          @for (
-            section of resume.content.sections;
-            track section.id;
-            let i = $index, last = $last
-          ) {
-            <li
-              class="nav-item"
-              [class.active]="selected() === section.id"
-              [class.hidden-section]="!section.visible"
-            >
+    <div class="view-toggle" role="group" aria-label="View">
+      <button
+        class="btn btn-sm"
+        type="button"
+        [attr.aria-pressed]="view() === 'edit'"
+        (click)="view.set('edit')"
+      >
+        Edit
+      </button>
+      <button
+        class="btn btn-sm"
+        type="button"
+        [attr.aria-pressed]="view() === 'preview'"
+        (click)="view.set('preview')"
+      >
+        Preview
+      </button>
+    </div>
+
+    <div class="workspace" [attr.data-view]="view()">
+      <fieldset class="layout" [disabled]="!!store.recoverable()">
+        <nav class="card sidebar" aria-label="Resume sections">
+          <ul class="nav-list">
+            <li class="nav-item design-item" [class.active]="selected() === 'design'">
               <button
                 class="nav-select"
                 type="button"
-                (click)="select(section.id)"
-                [attr.aria-current]="selected() === section.id ? 'true' : null"
+                (click)="select('design')"
+                [attr.aria-current]="selected() === 'design' ? 'true' : null"
               >
-                <span class="nav-title">{{ section.title || 'Untitled section' }}</span>
-                @if (issueAreas().has(section.id)) {
+                Design &amp; template
+              </button>
+            </li>
+            <li class="nav-item" [class.active]="!current() && selected() !== 'design'">
+              <button
+                class="nav-select"
+                type="button"
+                (click)="select('contact')"
+                [attr.aria-current]="!current() && selected() !== 'design' ? 'true' : null"
+              >
+                Contact details
+                @if (issueAreas().has('contact')) {
                   <span class="dot bad" aria-label="Has errors"></span>
                 }
               </button>
-              <div class="nav-tools">
+            </li>
+            @for (
+              section of resume.content.sections;
+              track section.id;
+              let i = $index, last = $last
+            ) {
+              <li
+                class="nav-item"
+                [class.active]="selected() === section.id"
+                [class.hidden-section]="!section.visible"
+              >
                 <button
-                  class="icon-btn"
+                  class="nav-select"
                   type="button"
-                  (click)="toggleSection(section)"
-                  [attr.aria-pressed]="section.visible"
-                  [attr.aria-label]="(section.visible ? 'Hide ' : 'Show ') + section.title"
-                  [title]="section.visible ? 'Hide section' : 'Show section'"
+                  (click)="select(section.id)"
+                  [attr.aria-current]="selected() === section.id ? 'true' : null"
                 >
-                  {{ section.visible ? '◉' : '○' }}
+                  <span class="nav-title">{{ section.title || 'Untitled section' }}</span>
+                  @if (issueAreas().has(section.id)) {
+                    <span class="dot bad" aria-label="Has errors"></span>
+                  }
                 </button>
+                <div class="nav-tools">
+                  <button
+                    class="icon-btn"
+                    type="button"
+                    (click)="toggleSection(section)"
+                    [attr.aria-pressed]="section.visible"
+                    [attr.aria-label]="(section.visible ? 'Hide ' : 'Show ') + section.title"
+                    [title]="section.visible ? 'Hide section' : 'Show section'"
+                  >
+                    {{ section.visible ? '◉' : '○' }}
+                  </button>
+                  <button
+                    class="icon-btn"
+                    type="button"
+                    (click)="moveSection(i, -1)"
+                    [disabled]="i === 0"
+                    [attr.aria-label]="'Move ' + section.title + ' up'"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    class="icon-btn"
+                    type="button"
+                    (click)="moveSection(i, 1)"
+                    [disabled]="last"
+                    [attr.aria-label]="'Move ' + section.title + ' down'"
+                  >
+                    ↓
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+
+          @if (addingSection()) {
+            <form class="add-section" (ngSubmit)="addSection()">
+              <label for="new-section" class="small">New section name</label>
+              <input
+                id="new-section"
+                class="input"
+                name="newSection"
+                [(ngModel)]="newSectionTitle"
+                [maxlength]="limits.short"
+                placeholder="e.g. Volunteering"
+              />
+              <div class="banner-actions">
                 <button
-                  class="icon-btn"
-                  type="button"
-                  (click)="moveSection(i, -1)"
-                  [disabled]="i === 0"
-                  [attr.aria-label]="'Move ' + section.title + ' up'"
+                  class="btn btn-primary btn-sm"
+                  type="submit"
+                  [disabled]="!newSectionTitle.trim()"
                 >
-                  ↑
+                  Add
                 </button>
-                <button
-                  class="icon-btn"
-                  type="button"
-                  (click)="moveSection(i, 1)"
-                  [disabled]="last"
-                  [attr.aria-label]="'Move ' + section.title + ' down'"
-                >
-                  ↓
+                <button class="btn btn-sm" type="button" (click)="addingSection.set(false)">
+                  Cancel
                 </button>
               </div>
-            </li>
+            </form>
+          } @else {
+            <button
+              class="btn btn-sm btn-block"
+              type="button"
+              (click)="addingSection.set(true)"
+              [disabled]="resume.content.sections.length >= limits.sections"
+            >
+              + Custom section
+            </button>
           }
-        </ul>
+        </nav>
 
-        @if (addingSection()) {
-          <form class="add-section" (ngSubmit)="addSection()">
-            <label for="new-section" class="small">New section name</label>
-            <input
-              id="new-section"
-              class="input"
-              name="newSection"
-              [(ngModel)]="newSectionTitle"
-              [maxlength]="limits.short"
-              placeholder="e.g. Volunteering"
-            />
-            <div class="banner-actions">
-              <button
-                class="btn btn-primary btn-sm"
-                type="submit"
-                [disabled]="!newSectionTitle.trim()"
-              >
-                Add
-              </button>
-              <button class="btn btn-sm" type="button" (click)="addingSection.set(false)">
-                Cancel
-              </button>
-            </div>
-          </form>
-        } @else {
-          <button
-            class="btn btn-sm btn-block"
-            type="button"
-            (click)="addingSection.set(true)"
-            [disabled]="resume.content.sections.length >= limits.sections"
-          >
-            + Custom section
-          </button>
-        }
-      </nav>
+        <div class="card panel">
+          @if (selected() === 'design') {
+            <app-design-panel />
+          } @else if (current(); as section) {
+            <app-section-editor [section]="section" (removed)="removeSection(section)" />
+          } @else {
+            <app-contact-editor [contact]="resume.content.contact" />
+          }
+        </div>
+      </fieldset>
 
-      <div class="card panel">
-        @if (current(); as section) {
-          <app-section-editor [section]="section" (removed)="removeSection(section)" />
-        } @else {
-          <app-contact-editor [contact]="resume.content.contact" />
-        }
-      </div>
-    </fieldset>
+      <aside class="preview-pane" aria-label="Resume preview">
+        <div class="preview-bar">
+          <span class="small muted">
+            Live preview · {{ preview.pages().length }}
+            {{ preview.pages().length === 1 ? 'page' : 'pages' }}
+          </span>
+          <span class="tools">
+            <button
+              class="btn btn-sm"
+              type="button"
+              [attr.aria-pressed]="zoom() === null"
+              (click)="zoom.set(null)"
+            >
+              Fit
+            </button>
+            <button
+              class="btn btn-sm"
+              type="button"
+              [attr.aria-pressed]="zoom() === 1"
+              (click)="zoom.set(1)"
+            >
+              100%
+            </button>
+          </span>
+        </div>
+        <div class="preview-scroll">
+          <app-resume-preview #preview [doc]="store.document()!" [zoom]="zoom()" />
+        </div>
+      </aside>
+    </div>
   } @else {
     <app-form-errors [errors]="loadErrors()" />
     <div class="banner-actions">

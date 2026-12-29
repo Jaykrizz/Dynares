@@ -5,11 +5,13 @@ import { AuthService } from '../../core/auth.service';
 import { ResumeContent, ResumeDetail } from '../resumes/resume.model';
 import { ResumeService } from '../resumes/resume.service';
 import { ResumeIssue, validateResume } from '../resumes/resume.validation';
+import { buildDocument, ResumeDocument } from '../templates/resume-document';
 
 export type SaveState = 'saved' | 'pending' | 'saving' | 'invalid' | 'error' | 'conflict';
 
 export interface ResumeDraft {
   title: string;
+  templateKey?: string;
   content: ResumeContent;
   baseVersion: number;
   savedAt: string;
@@ -34,6 +36,12 @@ export class ResumeEditorStore implements OnDestroy {
   readonly recoverable = signal<ResumeDraft | null>(null);
   readonly retrying = signal(false);
   readonly dirty = computed(() => this.state() !== 'saved');
+  private readonly changes = signal(0);
+  readonly document = computed<ResumeDocument | null>(() => {
+    this.changes();
+    const resume = this.resume();
+    return resume ? buildDocument(resume.content, resume.templateKey) : null;
+  });
 
   private version = 0;
   private revision = 0;
@@ -53,6 +61,7 @@ export class ResumeEditorStore implements OnDestroy {
     if (draft) {
       if (
         draft.title === resume.title &&
+        (draft.templateKey ?? resume.templateKey) === resume.templateKey &&
         JSON.stringify(draft.content) === JSON.stringify(resume.content)
       ) {
         this.clearDraft();
@@ -68,6 +77,7 @@ export class ResumeEditorStore implements OnDestroy {
       return;
     }
     this.revision++;
+    this.changes.update((n) => n + 1);
     this.writeDraft();
     const issues = this.validate();
     if (this.state() === 'conflict') {
@@ -110,7 +120,12 @@ export class ResumeEditorStore implements OnDestroy {
       return;
     }
     this.recoverable.set(null);
-    this.resume.set({ ...resume, title: draft.title, content: clone(draft.content) });
+    this.resume.set({
+      ...resume,
+      title: draft.title,
+      templateKey: draft.templateKey ?? resume.templateKey,
+      content: clone(draft.content),
+    });
     if (draft.baseVersion !== this.version) {
       // The server copy moved on since this draft was made.
       this.revision++;
@@ -272,6 +287,7 @@ export class ResumeEditorStore implements OnDestroy {
     }
     const draft: ResumeDraft = {
       title: resume.title,
+      templateKey: resume.templateKey,
       content: resume.content,
       baseVersion: this.version,
       savedAt: new Date().toISOString(),

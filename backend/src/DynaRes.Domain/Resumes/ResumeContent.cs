@@ -13,6 +13,9 @@ public sealed record ResumeContent
 
     public IReadOnlyList<ResumeSection> Sections { get; init; } = [];
 
+    /// <summary>Presentation choices. Missing values use the template's defaults.</summary>
+    public ResumeStyle? Style { get; init; }
+
     public static ResumeContent CreateDefault() => new()
     {
         Sections = SectionTypes.Standard
@@ -115,4 +118,23 @@ public sealed record CustomField
 
     /// <summary>A string, number, boolean, null, or a list of those.</summary>
     public JsonElement? Value { get; init; }
+}
+
+public sealed record ResumeStyle
+{
+    public string? Font { get; init; }
+
+    /// <summary>Body text size in points.</summary>
+    public double? FontSize { get; init; }
+
+    public double? LineHeight { get; init; }
+
+    /// <summary>Space between sections in points.</summary>
+    public double? SectionSpacing { get; init; }
+
+    public double? MarginMm { get; init; }
+
+    public string? AccentColor { get; init; }
+
+    public string? PageSize { get; init; }
 }

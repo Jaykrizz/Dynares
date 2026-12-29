@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using DynaRes.Application.Templates;
 using DynaRes.Domain.Resumes;
 
 namespace DynaRes.Application.Resumes;
@@ -53,9 +54,47 @@ public sealed partial class ResumeValidator
 
     public void TemplateKey(string? key, string path = "templateKey")
     {
-        if (key is null || !KeyPattern().IsMatch(key))
+        if (TemplateCatalog.Find(key) is null)
         {
-            Add(path, "Use lowercase letters, numbers, and hyphens.");
+            Add(path, "Choose one of the available templates.");
+        }
+    }
+
+    public void Style(string? templateKey, ResumeStyle? style, string path = "content.style")
+    {
+        var template = TemplateCatalog.Find(templateKey);
+        if (style is null || template is null)
+        {
+            return;
+        }
+
+        var l = template.Limits;
+        if (style.Font is not null && !l.Fonts.Contains(style.Font))
+        {
+            Add($"{path}.font", "This font is not available for this template.");
+        }
+
+        Range(style.FontSize, l.FontSize, $"{path}.fontSize");
+        Range(style.LineHeight, l.LineHeight, $"{path}.lineHeight");
+        Range(style.SectionSpacing, l.SectionSpacing, $"{path}.sectionSpacing");
+        Range(style.MarginMm, l.MarginMm, $"{path}.marginMm");
+
+        if (style.AccentColor is not null && !TemplateCatalog.Data.AccentColors.Contains(style.AccentColor))
+        {
+            Add($"{path}.accentColor", "Choose one of the available colors.");
+        }
+
+        if (style.PageSize is not null && !TemplateCatalog.Data.PageSizes.ContainsKey(style.PageSize))
+        {
+            Add($"{path}.pageSize", "Choose one of the available page sizes.");
+        }
+    }
+
+    private void Range(double? value, IReadOnlyList<double> range, string path)
+    {
+        if (value is { } v && (!double.IsFinite(v) || v < range[0] || v > range[1]))
+        {
+            Add(path, $"Use a value from {range[0].ToString(CultureInfo.InvariantCulture)} to {range[1].ToString(CultureInfo.InvariantCulture)}.");
         }
     }
 

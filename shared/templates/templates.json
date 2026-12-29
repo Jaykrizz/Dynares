@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "defaultTemplate": "classic",
+  "pageSizes": {
+    "a4": { "label": "A4", "widthMm": 210, "heightMm": 297 },
+    "letter": { "label": "US Letter", "widthMm": 215.9, "heightMm": 279.4 }
+  },
+  "fonts": {
+    "sans": { "label": "Sans serif (Arial)", "documentFont": "Arial", "css": "Arial, 'Liberation Sans', Helvetica, sans-serif" },
+    "modern": { "label": "Modern (Inter)", "documentFont": "Calibri", "css": "'Inter Variable', Inter, Calibri, Carlito, sans-serif" },
+    "serif": { "label": "Serif (Georgia)", "documentFont": "Georgia", "css": "Georgia, 'DejaVu Serif', 'Times New Roman', serif" },
+    "classic-serif": { "label": "Classic serif (Times New Roman)", "documentFont": "Times New Roman", "css": "'Times New Roman', 'Liberation Serif', Times, serif" }
+  },
+  "accentColors": ["#111827", "#1D4ED8", "#0F766E", "#7C2D12", "#6D28D9", "#BE123C", "#374151"],
+  "textColor": "#111827",
+  "mutedColor": "#4B5563",
+  "templates": [
+    {
+      "key": "classic",
+      "version": 1,
+      "name": "Classic",
+      "description": "A plain single-column layout that job-application systems read easily.",
+      "atsFriendly": true,
+      "layout": {
+        "headerAlign": "center",
+        "headerRule": false,
+        "nameScale": 2.0,
+        "headingScale": 1.1,
+        "headingCase": "upper",
+        "headingRule": true,
+        "entryLayout": "inline",
+        "tagStyle": "text",
+        "accentHeadings": false
+      },
+      "defaults": {
+        "font": "classic-serif",
+        "fontSize": 11,
+        "lineHeight": 1.3,
+        "sectionSpacing": 10,
+        "marginMm": 18,
+        "accentColor": "#111827",
+        "pageSize": "a4"
+      },
+      "limits": {
+        "fonts": ["classic-serif", "serif", "sans"],
+        "fontSize": [9.5, 12],
+        "lineHeight": [1.1, 1.5],
+        "sectionSpacing": [6, 18],
+        "marginMm": [12, 25]
+      }
+    },
+    {
+      "key": "modern",
+      "version": 1,
+      "name": "Modern",
+      "description": "A clean layout with a colored header and clear section headings.",
+      "atsFriendly": true,
+      "layout": {
+        "headerAlign": "left",
+        "headerRule": true,
+        "nameScale": 2.3,
+        "headingScale": 1.15,
+        "headingCase": "none",
+        "headingRule": true,
+        "entryLayout": "stacked",
+        "tagStyle": "text",
+        "accentHeadings": true
+      },
+      "defaults": {
+        "font": "modern",
+        "fontSize": 10,
+        "lineHeight": 1.4,
+        "sectionSpacing": 14,
+        "marginMm": 18,
+        "accentColor": "#1D4ED8",
+        "pageSize": "a4"
+      },
+      "limits": {
+        "fonts": ["modern", "sans", "serif"],
+        "fontSize": [9, 12],
+        "lineHeight": [1.2, 1.6],
+        "sectionSpacing": [8, 22],
+        "marginMm": [12, 28]
+      }
+    },
+    {
+      "key": "compact",
+      "version": 1,
+      "name": "Compact",
+      "description": "A tighter layout that fits more on each page.",
+      "atsFriendly": true,
+      "layout": {
+        "headerAlign": "left",
+        "headerRule": false,
+        "nameScale": 1.8,
+        "headingScale": 1.05,
+        "headingCase": "upper",
+        "headingRule": false,
+        "entryLayout": "inline",
+        "tagStyle": "chips",
+        "accentHeadings": true
+      },
+      "defaults": {
+        "font": "sans",
+        "fontSize": 9.5,
+        "lineHeight": 1.2,
+        "sectionSpacing": 8,
+        "marginMm": 12,
+        "accentColor": "#0F766E",
+        "pageSize": "a4"
+      },
+      "limits": {
+        "fonts": ["sans", "modern", "classic-serif"],
+        "fontSize": [8.5, 11],
+        "lineHeight": [1.1, 1.4],
+        "sectionSpacing": [4, 14],
+        "marginMm": [10, 20]
+      }
+    }
+  ]
+}

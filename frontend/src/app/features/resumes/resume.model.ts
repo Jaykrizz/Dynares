@@ -52,6 +52,17 @@ export interface ResumeContent {
   schemaVersion: number;
   contact: ContactInfo;
   sections: ResumeSection[];
+  style?: ResumeStyle | null;
+}
+
+export interface ResumeStyle {
+  font?: string | null;
+  fontSize?: number | null;
+  lineHeight?: number | null;
+  sectionSpacing?: number | null;
+  marginMm?: number | null;
+  accentColor?: string | null;
+  pageSize?: string | null;
 }
 
 export interface ResumeSummary {

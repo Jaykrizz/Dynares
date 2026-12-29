@@ -1,0 +1,113 @@
+@let d = doc();
+@let g = geometry();
+<div
+  class="doc"
+  [style]="vars()"
+  [attr.data-template]="d.templateKey"
+  [class.header-rule]="d.layout.headerRule"
+  [class.heading-rule]="d.layout.headingRule"
+  [class.stacked]="d.layout.entryLayout === 'stacked'"
+  [class.chips]="d.layout.tagStyle === 'chips'"
+>
+  <div class="measurer" #measurer aria-hidden="true" [style.width.px]="g.innerWidth">
+    @for (b of blocks(); track $index) {
+      <div
+        [class]="'block k-' + b.kind"
+        [class.continued]="b.continued"
+        [class.header-end]="b === headerEnd()"
+      >
+        <ng-container *ngTemplateOutlet="blockTpl; context: { $implicit: b }" />
+      </div>
+    }
+  </div>
+
+  @for (page of pages(); track $index; let n = $index) {
+    <div
+      class="sheet-frame"
+      [style.width.px]="g.width * scale()"
+      [style.height.px]="g.height * scale()"
+    >
+      <article
+        class="sheet"
+        [attr.aria-label]="'Page ' + (n + 1) + ' of ' + pages().length"
+        [style.width.px]="g.width"
+        [style.height.px]="g.height"
+        [style.padding.px]="g.margin"
+        [style.transform]="'scale(' + scale() + ')'"
+      >
+        @for (b of page; track $index) {
+          <div
+            [class]="'block k-' + b.kind"
+            [class.continued]="b.continued"
+            [class.header-end]="b === headerEnd()"
+          >
+            <ng-container *ngTemplateOutlet="blockTpl; context: { $implicit: b }" />
+          </div>
+        } @empty {
+          <p class="placeholder">Start filling in your resume to see it here.</p>
+        }
+      </article>
+    </div>
+    @if (pages().length > 1) {
+      <p class="page-label">Page {{ n + 1 }} of {{ pages().length }}</p>
+    }
+  }
+</div>
+
+<ng-template #blockTpl let-b>
+  @switch (b.kind) {
+    @case ('name') {
+      <div class="name">{{ b.text }}</div>
+    }
+    @case ('headline') {
+      <div class="headline">{{ b.text }}</div>
+    }
+    @case ('contact') {
+      <div class="contact">{{ b.items.join('  |  ') }}</div>
+    }
+    @case ('heading') {
+      <div class="heading" role="heading" aria-level="3">{{ b.text }}</div>
+    }
+    @case ('entry') {
+      <div class="entry">
+        <div class="entry-main">
+          <strong>{{ b.text }}</strong>
+          @if (b.secondary) {
+            <span class="secondary" [class.solo]="!b.text">{{ b.secondary }}</span>
+          }
+        </div>
+        @if (b.meta) {
+          <div class="meta">{{ b.meta }}</div>
+        }
+      </div>
+      @if (b.url) {
+        <div class="url">{{ b.url }}</div>
+      }
+    }
+    @case ('bullet') {
+      <div class="bullet">{{ b.text }}</div>
+    }
+    @case ('tags') {
+      @if (d.layout.tagStyle === 'chips') {
+        <div class="tags">
+          @for (item of b.items; track $index) {
+            <span class="chip">{{ item }}</span>
+          }
+        </div>
+      } @else {
+        <div class="tags">{{ b.items.join(', ') }}</div>
+      }
+    }
+    @case ('field') {
+      <div class="field-line">
+        @if (b.secondary) {
+          <strong>{{ b.secondary }}:</strong>
+        }
+        {{ b.text }}
+      </div>
+    }
+    @default {
+      <div class="paragraph">{{ b.text }}</div>
+    }
+  }
+</ng-template>

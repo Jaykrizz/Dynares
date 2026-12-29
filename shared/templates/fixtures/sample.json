@@ -1,0 +1,228 @@
+{
+  "templateKey": "classic",
+  "content": {
+    "schemaVersion": 1,
+    "contact": {
+      "fullName": " Alex Morgan ",
+      "headline": "Engineer",
+      "email": "alex@example.com",
+      "phone": "",
+      "location": "Austin",
+      "links": [
+        {
+          "id": "l1",
+          "label": "Site",
+          "url": "https://example.com"
+        },
+        {
+          "id": "l2",
+          "label": "",
+          "url": ""
+        }
+      ],
+      "customFields": [
+        {
+          "id": "c1",
+          "label": "Pronouns",
+          "type": "text",
+          "value": "they/them"
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Summary",
+        "visible": true,
+        "text": "First line.\n\nSecond line.",
+        "entries": [],
+        "customFields": []
+      },
+      {
+        "id": "experience",
+        "type": "experience",
+        "title": "Experience",
+        "visible": true,
+        "text": "",
+        "entries": [
+          {
+            "id": "e1",
+            "title": "Lead",
+            "subtitle": "Northwind",
+            "location": "Remote",
+            "startDate": "2021-03",
+            "endDate": null,
+            "isCurrent": true,
+            "url": "",
+            "description": "Overview",
+            "bullets": [
+              "One",
+              " ",
+              "Two"
+            ],
+            "tags": [],
+            "customFields": []
+          },
+          {
+            "id": "e2",
+            "title": "Dev",
+            "subtitle": "",
+            "location": "",
+            "startDate": "2018",
+            "endDate": "2021-02",
+            "isCurrent": false,
+            "url": "",
+            "description": "",
+            "bullets": [],
+            "tags": [],
+            "customFields": []
+          }
+        ],
+        "customFields": []
+      },
+      {
+        "id": "education",
+        "type": "education",
+        "title": "Education",
+        "visible": true,
+        "text": "",
+        "entries": [],
+        "customFields": []
+      },
+      {
+        "id": "skills",
+        "type": "skills",
+        "title": "Skills",
+        "visible": true,
+        "text": "",
+        "entries": [
+          {
+            "id": "s1",
+            "title": "Frontend",
+            "subtitle": "",
+            "location": "",
+            "startDate": null,
+            "endDate": null,
+            "isCurrent": false,
+            "url": "",
+            "description": "",
+            "bullets": [],
+            "tags": [
+              "Angular",
+              "CSS"
+            ],
+            "customFields": []
+          }
+        ],
+        "customFields": []
+      },
+      {
+        "id": "projects",
+        "type": "projects",
+        "title": "Projects",
+        "visible": true,
+        "text": "",
+        "entries": [
+          {
+            "id": "p1",
+            "title": "Charts",
+            "subtitle": "",
+            "location": "",
+            "startDate": null,
+            "endDate": null,
+            "isCurrent": false,
+            "url": "https://charts.example.com",
+            "description": "",
+            "bullets": [],
+            "tags": [],
+            "customFields": []
+          }
+        ],
+        "customFields": []
+      },
+      {
+        "id": "certifications",
+        "type": "certifications",
+        "title": "Certifications",
+        "visible": false,
+        "text": "",
+        "entries": [
+          {
+            "id": "x",
+            "title": "Hidden",
+            "subtitle": "",
+            "location": "",
+            "startDate": null,
+            "endDate": null,
+            "isCurrent": false,
+            "url": "",
+            "description": "",
+            "bullets": [],
+            "tags": [],
+            "customFields": []
+          }
+        ],
+        "customFields": []
+      },
+      {
+        "id": "vol",
+        "type": "custom",
+        "title": "Volunteering",
+        "visible": true,
+        "text": "",
+        "entries": [
+          {
+            "id": "v1",
+            "title": "Mentor",
+            "subtitle": "",
+            "location": "",
+            "startDate": null,
+            "endDate": null,
+            "isCurrent": false,
+            "url": "",
+            "description": "",
+            "bullets": [],
+            "tags": [],
+            "customFields": [
+              {
+                "id": "r",
+                "label": "Remote",
+                "type": "boolean",
+                "value": true
+              },
+              {
+                "id": "a",
+                "label": "Areas",
+                "type": "list",
+                "value": [
+                  "A",
+                  "B"
+                ]
+              },
+              {
+                "id": "n",
+                "label": "Empty",
+                "type": "text",
+                "value": ""
+              }
+            ]
+          }
+        ],
+        "customFields": [
+          {
+            "id": "h",
+            "label": "Hours",
+            "type": "number",
+            "value": 12.5
+          }
+        ]
+      }
+    ],
+    "style": {
+      "fontSize": 11.5,
+      "accentColor": "#1D4ED8",
+      "pageSize": "letter"
+    }
+  }
+}

@@ -5,7 +5,7 @@ origin({
   jobs: {
     backend: {
       name: "Backend build and tests",
-      inputs: ["backend/**"],
+      inputs: ["backend/**", "shared/**"],
       workingDirectory: "backend",
       timeout: "15m",
       env: {
@@ -39,7 +39,7 @@ origin({
     },
     frontend: {
       name: "Frontend build and tests",
-      inputs: ["frontend/**"],
+      inputs: ["frontend/**", "shared/**"],
       workingDirectory: "frontend",
       timeout: "15m",
       env: { NG_CLI_ANALYTICS: "false" },

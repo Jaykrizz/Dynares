@@ -1,0 +1,129 @@
+@let t = template();
+@let s = style();
+<div class="subhead">
+  <h2>Design</h2>
+  <button class="btn btn-sm" type="button" (click)="reset()">Reset style</button>
+</div>
+
+<fieldset class="group">
+  <legend>Template</legend>
+  <div class="templates">
+    @for (option of catalog.templates; track option.key) {
+      <label class="template" [class.selected]="option.key === t.key">
+        <input
+          type="radio"
+          name="template"
+          class="sr-only"
+          [value]="option.key"
+          [checked]="option.key === t.key"
+          (change)="chooseTemplate(option.key)"
+        />
+        <span
+          class="thumb"
+          [attr.data-thumb]="option.key"
+          [style.--thumb]="option.defaults.accentColor"
+          aria-hidden="true"
+        >
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <strong>{{ option.name }}</strong>
+        <span class="hint">{{ option.description }}</span>
+      </label>
+    }
+  </div>
+</fieldset>
+
+<div class="fields">
+  <div class="field">
+    <label for="d-font">Font</label>
+    <select id="d-font" class="input" [ngModel]="s.font" (ngModelChange)="set('font', $event)">
+      @for (font of t.limits.fonts; track font) {
+        <option [value]="font">{{ catalog.fonts[font].label }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="d-size">Page size</label>
+    <select
+      id="d-size"
+      class="input"
+      [ngModel]="s.pageSize"
+      (ngModelChange)="set('pageSize', $event)"
+    >
+      @for (size of pageSizes; track size[0]) {
+        <option [value]="size[0]">{{ size[1].label }}</option>
+      }
+    </select>
+  </div>
+  @for (slider of sliders; track slider.key) {
+    <div class="field">
+      <label [for]="'d-' + slider.key">
+        {{ slider.label }} <span class="muted">{{ s[slider.key] }}{{ slider.unit }}</span>
+      </label>
+      <input
+        [id]="'d-' + slider.key"
+        type="range"
+        [min]="range(slider.key)[0]"
+        [max]="range(slider.key)[1]"
+        [step]="slider.step"
+        [value]="s[slider.key]"
+        (input)="setNumber(slider.key, $any($event.target).value)"
+      />
+    </div>
+  }
+</div>
+
+<fieldset class="group">
+  <legend>Accent color</legend>
+  <div class="swatches">
+    @for (color of catalog.accentColors; track color) {
+      <label class="swatch" [style.background]="color" [class.selected]="color === s.accentColor">
+        <input
+          type="radio"
+          name="accent"
+          class="sr-only"
+          [attr.aria-label]="'Color ' + color"
+          [checked]="color === s.accentColor"
+          (change)="set('accentColor', color)"
+        />
+      </label>
+    }
+  </div>
+</fieldset>
+
+<fieldset class="group">
+  <legend>Section order</legend>
+  <ol class="order">
+    @for (
+      section of store.resume()!.content.sections;
+      track section.id;
+      let i = $index, last = $last
+    ) {
+      <li [class.off]="!section.visible">
+        <span
+          >{{ section.title || 'Untitled section' }}{{ section.visible ? '' : ' (hidden)' }}</span
+        >
+        <span class="tools">
+          <button
+            class="icon-btn"
+            type="button"
+            (click)="moveSection(i, -1)"
+            [disabled]="i === 0"
+            [attr.aria-label]="'Move ' + section.title + ' earlier'"
+          >
+            ↑
+          </button>
+          <button
+            class="icon-btn"
+            type="button"
+            (click)="moveSection(i, 1)"
+            [disabled]="last"
+            [attr.aria-label]="'Move ' + section.title + ' later'"
+          >
+            ↓
+          </button>
+        </span>
+      </li>
+    }
+  </ol>
+</fieldset>

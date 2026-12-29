@@ -1,0 +1,150 @@
+{
+  "templateKey": "classic",
+  "templateVersion": 1,
+  "layout": {
+    "headerAlign": "center",
+    "headerRule": false,
+    "nameScale": 2,
+    "headingScale": 1.1,
+    "headingCase": "upper",
+    "headingRule": true,
+    "entryLayout": "inline",
+    "tagStyle": "text",
+    "accentHeadings": false
+  },
+  "style": {
+    "font": "classic-serif",
+    "fontSize": 11.5,
+    "lineHeight": 1.3,
+    "sectionSpacing": 10,
+    "marginMm": 18,
+    "accentColor": "#1D4ED8",
+    "pageSize": "letter"
+  },
+  "blocks": [
+    {
+      "kind": "name",
+      "text": "Alex Morgan"
+    },
+    {
+      "kind": "headline",
+      "text": "Engineer"
+    },
+    {
+      "kind": "contact",
+      "text": "",
+      "items": [
+        "alex@example.com",
+        "Austin",
+        "Site: https://example.com",
+        "Pronouns: they/them"
+      ]
+    },
+    {
+      "kind": "heading",
+      "sectionId": "summary",
+      "text": "Summary"
+    },
+    {
+      "kind": "paragraph",
+      "sectionId": "summary",
+      "text": "First line."
+    },
+    {
+      "kind": "paragraph",
+      "sectionId": "summary",
+      "text": "Second line."
+    },
+    {
+      "kind": "heading",
+      "sectionId": "experience",
+      "text": "Experience"
+    },
+    {
+      "kind": "entry",
+      "sectionId": "experience",
+      "text": "Lead",
+      "secondary": "Northwind",
+      "meta": "Remote · Mar 2021 – Present"
+    },
+    {
+      "kind": "paragraph",
+      "sectionId": "experience",
+      "text": "Overview"
+    },
+    {
+      "kind": "bullet",
+      "sectionId": "experience",
+      "text": "One"
+    },
+    {
+      "kind": "bullet",
+      "sectionId": "experience",
+      "text": "Two"
+    },
+    {
+      "kind": "entry",
+      "sectionId": "experience",
+      "text": "Dev",
+      "meta": "2018 – Feb 2021"
+    },
+    {
+      "kind": "heading",
+      "sectionId": "skills",
+      "text": "Skills"
+    },
+    {
+      "kind": "entry",
+      "sectionId": "skills",
+      "text": "Frontend"
+    },
+    {
+      "kind": "tags",
+      "sectionId": "skills",
+      "text": "",
+      "items": [
+        "Angular",
+        "CSS"
+      ]
+    },
+    {
+      "kind": "heading",
+      "sectionId": "projects",
+      "text": "Projects"
+    },
+    {
+      "kind": "entry",
+      "sectionId": "projects",
+      "text": "Charts",
+      "url": "https://charts.example.com"
+    },
+    {
+      "kind": "heading",
+      "sectionId": "vol",
+      "text": "Volunteering"
+    },
+    {
+      "kind": "field",
+      "sectionId": "vol",
+      "text": "12.5",
+      "secondary": "Hours"
+    },
+    {
+      "kind": "entry",
+      "sectionId": "vol",
+      "text": "Mentor"
+    },
+    {
+      "kind": "field",
+      "sectionId": "vol",
+      "text": "Yes",
+      "secondary": "Remote"
+    },
+    {
+      "kind": "field",
+      "sectionId": "vol",
+      "text": "A, B",
+      "secondary": "Areas"
+    }
+  ]
+}

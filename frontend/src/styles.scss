@@ -344,3 +344,7 @@ h3 {
   flex: 1;
   min-width: 0;
 }
+
+app-root:has(app-editor) .container {
+  max-width: 1680px;
+}

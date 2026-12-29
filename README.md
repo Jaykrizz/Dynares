@@ -18,6 +18,7 @@ frontend/
   src/app/core              App-wide services
   src/app/features          Feature areas (standalone components)
   src/environments          Development, staging, and production settings
+shared/templates            Template definitions used by the preview and exports
 docker-compose.yml          Local MySQL
 origin.ci.ts                CI build
 ```
@@ -107,6 +108,12 @@ Each resume belongs to one user. Its sections and entries are stored as a versio
 Update, rename, and delete need the `version` you last read. A stale version returns `409 Conflict`. Another user's resume returns `404 Not Found`.
 
 In the web app, `/dashboard` lists resumes and `/resumes/{id}` opens the editor. The editor saves automatically. If a save fails, the unsaved changes are kept in this browser's local storage and offered for recovery next time.
+
+## Templates
+
+`shared/templates/templates.json` defines the Classic, Modern, and Compact templates and the safe range for each style setting. The API serves them at `GET /api/templates` and rejects styles outside those ranges.
+
+A resume is turned into an ordered list of layout blocks before it is drawn. The backend (`ResumeDocumentBuilder`) and the preview (`buildDocument`) produce the same blocks, and both are tested against `shared/templates/fixtures`.
 
 ## Environments
 

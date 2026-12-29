@@ -1,0 +1,185 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.doc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  font-family: var(--r-font);
+  font-size: var(--r-size);
+  line-height: var(--r-line);
+  color: var(--r-text);
+}
+
+.measurer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  height: 0;
+  overflow: hidden;
+}
+
+.sheet-frame {
+  flex: none;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+}
+
+.sheet {
+  background: #fff;
+  color: var(--r-text);
+  overflow: hidden;
+  transform-origin: top left;
+}
+
+.page-label {
+  margin-top: calc(var(--space-2) * -1);
+  color: var(--text-muted);
+  font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  font-size: var(--text-sm);
+}
+
+.placeholder {
+  color: var(--r-muted);
+}
+
+.block {
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+
+.paragraph,
+.bullet,
+.contact {
+  white-space: pre-wrap;
+}
+
+.k-name,
+.k-headline,
+.k-contact {
+  text-align: var(--r-align);
+}
+
+.name {
+  color: var(--r-accent);
+  font-size: var(--r-name);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.headline {
+  margin-top: 0.2em;
+  font-size: 1.15em;
+  color: var(--r-muted);
+}
+
+.contact {
+  margin-top: 0.4em;
+  color: var(--r-muted);
+}
+
+.header-rule .header-end {
+  padding-bottom: 0.8em;
+  border-bottom: 2px solid var(--r-accent);
+}
+
+.k-heading {
+  padding-top: var(--r-gap);
+  padding-bottom: 0.4em;
+}
+
+.heading {
+  color: var(--r-heading);
+  font-size: var(--r-h);
+  font-weight: 700;
+  text-transform: var(--r-case);
+  letter-spacing: 0.02em;
+}
+
+.heading-rule .heading {
+  padding-bottom: 0.15em;
+  border-bottom: 1px solid var(--r-heading);
+}
+
+.k-entry {
+  padding-top: 0.55em;
+}
+
+.k-heading + .k-entry {
+  padding-top: 0;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 1em;
+}
+
+.secondary:not(.solo)::before {
+  content: ', ';
+}
+
+.stacked .secondary {
+  display: block;
+  color: var(--r-accent);
+  font-weight: 600;
+}
+
+.stacked .secondary:not(.solo)::before {
+  content: none;
+}
+
+.meta {
+  color: var(--r-muted);
+}
+
+.url {
+  color: var(--r-accent);
+}
+
+.k-paragraph,
+.k-field,
+.k-tags {
+  padding-top: 0.25em;
+}
+
+.k-bullet {
+  padding-top: 0.15em;
+}
+
+.bullet {
+  position: relative;
+  padding-left: 1.1em;
+}
+
+.bullet::before {
+  content: '•';
+  position: absolute;
+  left: 0.2em;
+}
+
+.continued {
+  padding-top: 0;
+}
+
+.continued .bullet::before {
+  content: none;
+}
+
+.chips .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+
+.chip {
+  padding: 0 0.5em;
+  border: 1px solid var(--r-accent);
+  border-radius: 0.3em;
+}
