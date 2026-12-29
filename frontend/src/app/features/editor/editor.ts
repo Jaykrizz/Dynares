@@ -11,6 +11,7 @@ import { LIMITS, move, newCustomSection, ResumeSection } from '../resumes/resume
 import { DesignPanel } from '../templates/design-panel';
 import { ResumePreview } from '../templates/resume-preview';
 import { ContactEditor } from './contact-editor';
+import { DownloadButtons } from './download-buttons';
 import { ResumeEditorStore } from './resume-editor.store';
 import { SectionEditor } from './section-editor';
 
@@ -26,6 +27,7 @@ import { SectionEditor } from './section-editor';
     SectionEditor,
     DesignPanel,
     ResumePreview,
+    DownloadButtons,
   ],
   providers: [ResumeEditorStore],
   templateUrl: './editor.html',
@@ -47,6 +49,7 @@ export class Editor {
   protected readonly addingSection = signal(false);
   protected readonly view = signal<'edit' | 'preview'>('edit');
   protected readonly zoom = signal<number | null>(null);
+  protected readonly downloadError = signal<string | null>(null);
   protected newSectionTitle = '';
 
   protected readonly issueAreas = computed(() => new Set(this.store.issues().map((i) => i.area)));

@@ -11,6 +11,29 @@ export interface ResumeUpdate {
   version: number;
 }
 
+export type ExportFormat = 'pdf' | 'docx';
+
+export interface ExportedFile {
+  blob: Blob;
+  fileName: string;
+}
+
+export function fileNameFrom(header: string | null): string | null {
+  if (!header) {
+    return null;
+  }
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1].trim());
+    } catch {
+      // Fall through to the plain name.
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain ? plain[1].trim() : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ResumeService {
   private readonly http = inject(HttpClient);
@@ -45,6 +68,19 @@ export class ResumeService {
 
   duplicate(id: string): Promise<ResumeDetail> {
     return firstValueFrom(this.http.post<ResumeDetail>(apiUrl(`/resumes/${id}/duplicate`), {}));
+  }
+
+  async export(id: string, format: ExportFormat): Promise<ExportedFile> {
+    const response = await firstValueFrom(
+      this.http.get(apiUrl(`/resumes/${id}/export/${format}`), {
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    return {
+      blob: response.body!,
+      fileName: fileNameFrom(response.headers.get('Content-Disposition')) ?? `resume.${format}`,
+    };
   }
 
   async delete(id: string, version: number): Promise<void> {

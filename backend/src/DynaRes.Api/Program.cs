@@ -45,7 +45,7 @@ builder.Services.AddHealthChecks()
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 {
     var origins = config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-    policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+    policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders("Content-Disposition");
 }));
 
 var app = builder.Build();

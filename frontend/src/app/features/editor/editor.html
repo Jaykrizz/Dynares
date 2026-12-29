@@ -42,7 +42,12 @@
           }
         }
       </div>
+      <app-download-buttons (failed)="downloadError.set($event)" />
     </div>
+
+    @if (downloadError(); as message) {
+      <div class="alert alert-error" role="alert">{{ message }}</div>
+    }
 
     @if (store.recoverable(); as draft) {
       <div class="banner card" role="alert">

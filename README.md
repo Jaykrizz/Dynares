@@ -104,6 +104,7 @@ Each resume belongs to one user. Its sections and entries are stored as a versio
 | `PATCH /api/resumes/{id}/title` | Rename |
 | `POST /api/resumes/{id}/duplicate` | Copy |
 | `DELETE /api/resumes/{id}?version=` | Delete |
+| `GET /api/resumes/{id}/export/{pdf\|docx}` | Download the saved resume |
 
 Update, rename, and delete need the `version` you last read. A stale version returns `409 Conflict`. Another user's resume returns `404 Not Found`.
 
@@ -114,6 +115,14 @@ In the web app, `/dashboard` lists resumes and `/resumes/{id}` opens the editor.
 `shared/templates/templates.json` defines the Classic, Modern, and Compact templates and the safe range for each style setting. The API serves them at `GET /api/templates` and rejects styles outside those ranges.
 
 A resume is turned into an ordered list of layout blocks before it is drawn. The backend (`ResumeDocumentBuilder`) and the preview (`buildDocument`) produce the same blocks, and both are tested against `shared/templates/fixtures`.
+
+## Exports
+
+The editor's Download PDF and Download DOCX buttons save pending changes, then download the file. Downloads are unlimited.
+
+- DOCX files are built with the Open XML SDK (`DocumentFormat.OpenXml`, MIT).
+- PDF files are drawn with SkiaSharp (MIT).
+- PDFs embed bundled fonts (Liberation Sans and Serif, Inter, Noto Sans and Serif) under the SIL Open Font License 1.1. Their licenses are in `backend/src/DynaRes.Infrastructure/Exports/Fonts`.
 
 ## Environments
 

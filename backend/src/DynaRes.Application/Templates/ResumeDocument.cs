@@ -6,7 +6,7 @@ namespace DynaRes.Application.Templates;
 
 /// <summary>
 /// A resume turned into an ordered list of layout blocks. The preview builds the same blocks
-/// (frontend/src/app/features/templates/resume-document.ts), and exports will render from them.
+/// (frontend/src/app/features/templates/resume-document.ts), and exports render from them.
 /// </summary>
 public sealed record ResumeDocument(string TemplateKey, int TemplateVersion, TemplateLayout Layout, ResolvedStyle Style, IReadOnlyList<DocumentBlock> Blocks);
 

@@ -1,4 +1,5 @@
 using DynaRes.Api.Auth;
+using DynaRes.Application.Exports;
 using DynaRes.Application.Resumes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -9,7 +10,7 @@ namespace DynaRes.Api.Controllers;
 [ApiController]
 [Route("api/resumes")]
 [RequestSizeLimit(1024 * 1024)]
-public sealed class ResumesController(ResumeService resumes) : ControllerBase
+public sealed class ResumesController(ResumeService resumes, ResumeExportService exports) : ControllerBase
 {
     private Guid UserId => User.GetUserId();
 
@@ -26,6 +27,15 @@ public sealed class ResumesController(ResumeService resumes) : ControllerBase
     [ProducesResponseType<ResumeDetail>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(Guid id, CancellationToken ct) =>
         Respond(await resumes.GetAsync(UserId, id, ct), Ok);
+
+    /// <summary>Downloads the saved resume as a docx or pdf file.</summary>
+    [HttpGet("{id:guid}/export/{format}")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, ResumeExportService.PdfContentType, ResumeExportService.DocxContentType)]
+    public async Task<IActionResult> Export(Guid id, string format, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Respond(await exports.ExportAsync(UserId, id, format, ct), file => File(file.Content, file.ContentType, file.FileName));
+    }
 
     [HttpPost]
     [ProducesResponseType<ResumeDetail>(StatusCodes.Status201Created)]

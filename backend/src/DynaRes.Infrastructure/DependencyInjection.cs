@@ -1,7 +1,9 @@
 using DynaRes.Application.Abstractions;
 using DynaRes.Application.Accounts;
+using DynaRes.Application.Exports;
 using DynaRes.Application.Resumes;
 using DynaRes.Infrastructure.Email;
+using DynaRes.Infrastructure.Exports;
 using DynaRes.Infrastructure.Identity;
 using DynaRes.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
@@ -29,6 +31,8 @@ public static class DependencyInjection
 
         services.AddScoped<IDatabaseStatus, DatabaseStatusReader>();
         services.AddScoped<IResumeRepository, ResumeRepository>();
+        services.AddSingleton<IResumeExporter, DocxExporter>();
+        services.AddSingleton<IResumeExporter, PdfExporter>();
         services.AddSingleton(TimeProvider.System);
 
         services.AddDataProtection()
