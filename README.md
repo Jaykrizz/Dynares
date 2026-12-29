@@ -124,6 +124,18 @@ The editor's Download PDF and Download DOCX buttons save pending changes, then d
 - PDF files are drawn with SkiaSharp (MIT).
 - PDFs embed bundled fonts (Liberation Sans and Serif, Inter, Noto Sans and Serif) under the SIL Open Font License 1.1. Their licenses are in `backend/src/DynaRes.Infrastructure/Exports/Fonts`.
 
+## AI help
+
+Users add their own Gemini, OpenAI, or Groq key in Settings. The browser calls the provider directly, and keys are never sent to the DynaRes API. Keys stay in session storage by default; keeping them on the device requires confirming a warning.
+
+| Provider | Default model | Browser calls |
+| --- | --- | --- |
+| Gemini | `gemini-helium` | Allowed by CORS |
+| OpenAI | `gpt-6.2-sol` | Allowed by CORS |
+| Groq | `openai/gpt-oss-120b` | Allowed by CORS |
+
+Users can change the model in Settings. If a provider stops allowing browser calls, set `browserSupported` to `false` in `frontend/src/app/features/ai/providers.ts`; the app then explains that the provider is unavailable.
+
 ## Environments
 
 | | Development | Staging | Production |

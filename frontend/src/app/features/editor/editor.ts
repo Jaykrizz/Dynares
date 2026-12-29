@@ -7,6 +7,8 @@ import { errorMessages } from '../../core/api';
 import { BeforeLogout } from '../../core/auth.guards';
 import { AuthService } from '../../core/auth.service';
 import { FormErrors } from '../../shared/form-state';
+import { AiAssistantStore } from '../ai/ai-assistant.store';
+import { AiPanel } from '../ai/ai-panel';
 import { LIMITS, move, newCustomSection, ResumeSection } from '../resumes/resume.model';
 import { DesignPanel } from '../templates/design-panel';
 import { ResumePreview } from '../templates/resume-preview';
@@ -28,8 +30,9 @@ import { SectionEditor } from './section-editor';
     DesignPanel,
     ResumePreview,
     DownloadButtons,
+    AiPanel,
   ],
-  providers: [ResumeEditorStore],
+  providers: [ResumeEditorStore, AiAssistantStore],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
   host: {
@@ -80,6 +83,10 @@ export class Editor {
   protected current(): ResumeSection | undefined {
     return this.store.resume()?.content.sections.find((s) => s.id === this.selected());
   }
+
+  protected readonly onContact = computed(
+    () => !this.current() && this.selected() !== 'design' && this.selected() !== 'ai',
+  );
 
   protected select(id: string): void {
     this.selected.set(id);

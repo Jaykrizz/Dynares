@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { clearAllAiKeys, clearSessionAiKeys } from './ai-key-storage';
 import { apiUrl } from './api';
 
 export interface UserProfile {
@@ -102,6 +103,9 @@ export class AuthService {
     Object.keys(localStorage)
       .filter((key) => key.startsWith(`dynares.draft.${userId}.`))
       .forEach((key) => localStorage.removeItem(key));
+    if (userId) {
+      clearAllAiKeys(userId);
+    }
     this.setSession(null);
     await this.logout().catch(() => undefined);
   }
@@ -112,6 +116,7 @@ export class AuthService {
       localStorage.setItem(SESSION_HINT, '1');
     } else {
       localStorage.removeItem(SESSION_HINT);
+      clearSessionAiKeys();
     }
   }
 

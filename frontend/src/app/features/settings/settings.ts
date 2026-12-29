@@ -4,11 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FormErrors, FormState } from '../../shared/form-state';
+import { AiSettings } from '../ai/ai-settings';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, FormErrors],
+  imports: [ReactiveFormsModule, DatePipe, FormErrors, AiSettings],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })

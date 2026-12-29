@@ -142,12 +142,22 @@
                 Design &amp; template
               </button>
             </li>
-            <li class="nav-item" [class.active]="!current() && selected() !== 'design'">
+            <li class="nav-item design-item" [class.active]="selected() === 'ai'">
+              <button
+                class="nav-select"
+                type="button"
+                (click)="select('ai')"
+                [attr.aria-current]="selected() === 'ai' ? 'true' : null"
+              >
+                AI help
+              </button>
+            </li>
+            <li class="nav-item" [class.active]="onContact()">
               <button
                 class="nav-select"
                 type="button"
                 (click)="select('contact')"
-                [attr.aria-current]="!current() && selected() !== 'design' ? 'true' : null"
+                [attr.aria-current]="onContact() ? 'true' : null"
               >
                 Contact details
                 @if (issueAreas().has('contact')) {
@@ -249,6 +259,8 @@
         <div class="card panel">
           @if (selected() === 'design') {
             <app-design-panel />
+          } @else if (selected() === 'ai') {
+            <app-ai-panel />
           } @else if (current(); as section) {
             <app-section-editor [section]="section" (removed)="removeSection(section)" />
           } @else {

@@ -1,0 +1,129 @@
+<h2>AI keys</h2>
+<p class="muted">
+  Use your own API key from Gemini, OpenAI, or Groq. Your browser sends the key straight to that
+  provider. DynaRes never receives or stores it on its servers. The provider bills you for use.
+</p>
+
+<div class="subcard">
+  <h3>Where keys are kept</h3>
+  @if (keys.storage() === 'session') {
+    <p class="small">
+      Keys stay in this browser tab and are forgotten when you close it or log out.
+    </p>
+    @if (confirmingStorage()) {
+      <div class="alert alert-error" role="alert">
+        <strong>Keeping keys on this device is riskier.</strong>
+        <ul>
+          <li>Browser storage is not a secure vault.</li>
+          <li>Anyone who uses this browser profile could use your keys.</li>
+          <li>Harmful scripts or browser extensions could read them.</li>
+          <li>Keys stay here after you log out, until you remove them.</li>
+        </ul>
+      </div>
+      <div class="row">
+        <button class="btn btn-sm" type="button" (click)="keepOnDevice()">
+          I understand, keep keys on this device
+        </button>
+        <button class="btn btn-sm" type="button" (click)="confirmingStorage.set(false)">
+          Cancel
+        </button>
+      </div>
+    } @else {
+      <div>
+        <button class="btn btn-sm" type="button" (click)="confirmingStorage.set(true)">
+          Remember keys on this device…
+        </button>
+      </div>
+    }
+  } @else {
+    <p class="small">Keys are saved in this browser until you remove them.</p>
+    <div>
+      <button class="btn btn-sm" type="button" (click)="keys.setStorage('session')">
+        Keep keys for this tab only
+      </button>
+    </div>
+  }
+</div>
+
+@for (p of providers; track p.id) {
+  @let u = ui[p.id]();
+  @let active = keys.active()?.id === p.id;
+  <div class="subcard provider" [class.active]="active" [attr.data-provider]="p.id">
+    <div class="subhead">
+      <h3>{{ p.name }}</h3>
+      @if (active) {
+        <span class="badge">In use</span>
+      } @else if (keys.has(p.id)) {
+        <button class="btn btn-sm" type="button" (click)="keys.select(p.id)">
+          Use {{ p.name }}
+        </button>
+      }
+    </div>
+    <p class="hint">{{ p.browserNote }}</p>
+    @if (!p.browserSupported) {
+      <p class="alert alert-error">{{ p.name }} is not available from the browser.</p>
+    } @else if (keys.has(p.id)) {
+      <p class="small">
+        Key saved: <span class="mono">{{ keys.hint(p.id) }}</span>
+      </p>
+      <div class="field">
+        <label [for]="'model-' + p.id">{{ p.name }} model</label>
+        <input
+          [id]="'model-' + p.id"
+          class="input"
+          [attr.list]="'models-' + p.id"
+          [ngModel]="keys.model(p.id)"
+          (change)="keys.setModel(p.id, $any($event.target).value)"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <datalist [id]="'models-' + p.id">
+          @for (m of u.models; track m) {
+            <option [value]="m"></option>
+          }
+        </datalist>
+      </div>
+      <div class="row">
+        <button class="btn btn-sm" type="button" [disabled]="u.busy" (click)="test(p.id)">
+          {{ u.busy ? 'Testing…' : 'Test key' }}
+        </button>
+        <button
+          class="btn btn-sm btn-danger"
+          type="button"
+          [disabled]="u.busy"
+          (click)="remove(p.id)"
+        >
+          Remove key
+        </button>
+      </div>
+    } @else {
+      <form class="field" (ngSubmit)="save(p.id)">
+        <label [for]="'key-' + p.id">{{ p.name }} API key</label>
+        <div class="inline-row">
+          <input
+            [id]="'key-' + p.id"
+            class="input"
+            type="password"
+            name="key"
+            autocomplete="off"
+            spellcheck="false"
+            data-1p-ignore
+            data-lpignore="true"
+            [ngModel]="u.draft"
+            (ngModelChange)="patch(p.id, { draft: $event })"
+          />
+          <button class="btn" type="submit" [disabled]="!u.draft.trim()">Save and test</button>
+        </div>
+        <a class="small" [href]="p.keyUrl" target="_blank" rel="noopener noreferrer">
+          Get a {{ p.name }} key
+        </a>
+      </form>
+    }
+    @if (u.ok) {
+      <p class="alert alert-success" role="status">{{ u.ok }}</p>
+    }
+    @if (u.error) {
+      <p class="alert alert-error" role="alert">{{ u.error }}</p>
+    }
+  </div>
+}

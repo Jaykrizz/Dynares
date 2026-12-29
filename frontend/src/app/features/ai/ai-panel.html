@@ -1,0 +1,199 @@
+<div class="subhead">
+  <h2>AI help</h2>
+  <a class="btn btn-sm" routerLink="/settings">Manage AI keys</a>
+</div>
+
+@if (keys.active(); as provider) {
+  <div class="field">
+    <label for="ai-provider">Provider</label>
+    <select
+      id="ai-provider"
+      class="input"
+      [ngModel]="provider.id"
+      (ngModelChange)="keys.select($event)"
+      [disabled]="ai.busy()"
+    >
+      @for (p of keys.configured(); track p.id) {
+        <option [value]="p.id">{{ p.name }} · {{ keys.model(p.id) }}</option>
+      }
+    </select>
+    <span class="hint">
+      Your resume text goes straight to {{ provider.name }}. Your email, phone, and location are
+      left out.
+    </span>
+  </div>
+
+  <div class="tasks" role="group" aria-label="AI task">
+    @for (t of tasks; track t.kind) {
+      <button
+        class="btn btn-sm"
+        type="button"
+        [attr.aria-pressed]="ai.kind() === t.kind"
+        [disabled]="ai.busy()"
+        (click)="ai.choose(t.kind)"
+      >
+        {{ t.label }}
+      </button>
+    }
+  </div>
+
+  @switch (ai.kind()) {
+    @case ('summary') {
+      <p class="muted small">Get a clearer summary based on what is already in your resume.</p>
+    }
+    @case ('grammar') {
+      <p class="muted small">Find spelling and grammar mistakes across your resume.</p>
+    }
+    @case ('bullets') {
+      @if (entries().length) {
+        <div class="field">
+          <label for="ai-entry">Entry</label>
+          <select
+            id="ai-entry"
+            class="input"
+            [ngModel]="ai.entry()"
+            (ngModelChange)="ai.entry.set($event)"
+          >
+            @for (e of entries(); track e.key) {
+              <option [value]="e.key">{{ e.label }}</option>
+            }
+          </select>
+        </div>
+      } @else {
+        <p class="muted small">Add bullet points to a job or project first.</p>
+      }
+    }
+    @default {
+      <div class="field">
+        <label for="ai-job">Job post</label>
+        <textarea
+          id="ai-job"
+          class="input"
+          maxlength="12000"
+          placeholder="Paste the job description here."
+          [ngModel]="ai.jobPost()"
+          (ngModelChange)="ai.jobPost.set($event)"
+        ></textarea>
+      </div>
+    }
+  }
+
+  <div class="row">
+    <button
+      class="btn"
+      [class.btn-primary]="!pending()"
+      type="button"
+      [disabled]="ai.busy()"
+      (click)="ai.run()"
+    >
+      {{ ai.busy() ? 'Working…' : task().action }}
+    </button>
+    @if (ai.busy()) {
+      <button class="btn" type="button" (click)="ai.cancel()">Cancel</button>
+    }
+  </div>
+
+  @if (ai.error()) {
+    <p class="alert alert-error" role="alert">{{ ai.error() }}</p>
+  }
+
+  @if (ai.result(); as r) {
+    <section class="results" aria-label="AI suggestions" aria-live="polite">
+      <div class="subhead">
+        <h3>{{ r.kind === 'cover' ? 'Review your draft' : 'Review suggestions' }}</h3>
+        <div class="row">
+          @if (pending() > 1) {
+            <button class="btn btn-sm" type="button" (click)="ai.applyAll()">Apply all</button>
+          }
+          <button class="btn btn-sm" type="button" (click)="ai.clear()">Close</button>
+        </div>
+      </div>
+
+      @if (r.kind === 'cover') {
+        <div class="field">
+          <label for="ai-letter">Cover letter draft</label>
+          <textarea id="ai-letter" class="input letter" [(ngModel)]="r.letter"></textarea>
+          <span class="hint">Edit it as you like. It is not saved to your resume.</span>
+        </div>
+        <div class="row">
+          <button class="btn btn-sm" type="button" (click)="copy(r.letter)">
+            {{ copied() ? 'Copied' : 'Copy' }}
+          </button>
+          <button class="btn btn-sm" type="button" (click)="saveLetter(r.letter)">
+            Save as text file
+          </button>
+        </div>
+      } @else {
+        @if (r.notes.length) {
+          <div class="subcard">
+            <h3>What matches</h3>
+            <ul>
+              @for (n of r.notes; track $index) {
+                <li>{{ n }}</li>
+              }
+            </ul>
+          </div>
+        }
+        @if (r.missing.length) {
+          <div class="subcard">
+            <h3>Not shown in your resume</h3>
+            <ul>
+              @for (n of r.missing; track $index) {
+                <li>{{ n }}</li>
+              }
+            </ul>
+          </div>
+        }
+        @for (s of r.suggestions; track s.target.ref) {
+          <article class="subcard suggestion" [attr.data-status]="s.status">
+            <h3>{{ s.target.label }}</h3>
+            @if (s.status === 'pending') {
+              <div>
+                <span class="hint">Now</span>
+                <p class="before">{{ s.target.value || '(empty)' }}</p>
+              </div>
+              <div class="field">
+                <label [for]="'s-' + s.target.ref">Suggestion</label>
+                <textarea
+                  [id]="'s-' + s.target.ref"
+                  class="input"
+                  [(ngModel)]="s.text"
+                  [maxlength]="limitFor(s.target)"
+                ></textarea>
+                @if (s.reason) {
+                  <span class="hint">{{ s.reason }}</span>
+                }
+              </div>
+              <div class="row">
+                <button class="btn btn-sm btn-primary" type="button" (click)="ai.apply(s)">
+                  Apply
+                </button>
+                <button class="btn btn-sm" type="button" (click)="ai.dismiss(s)">Dismiss</button>
+              </div>
+            } @else {
+              <p class="small" [class.done]="s.status === 'applied'">
+                {{ s.status === 'applied' ? 'Applied' : 'Dismissed' }}
+              </p>
+            }
+          </article>
+        } @empty {
+          <p class="muted small">
+            {{
+              r.kind === 'grammar'
+                ? 'No grammar problems were found.'
+                : 'No changes were suggested.'
+            }}
+          </p>
+        }
+      }
+    </section>
+  }
+} @else {
+  <div class="subcard">
+    <p>Add your own Gemini, OpenAI, or Groq API key to use AI help.</p>
+    <p class="hint">Your key stays in this browser and is never sent to DynaRes.</p>
+    <div>
+      <a class="btn btn-primary" routerLink="/settings">Add an AI key</a>
+    </div>
+  </div>
+}
