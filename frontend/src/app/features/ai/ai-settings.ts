@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AiKeysService } from './ai-keys.service';
 import { AiError, ProviderId, PROVIDERS } from './providers';
@@ -27,7 +27,7 @@ export class AiSettings {
       p.id,
       signal<ProviderUi>({ draft: '', busy: false, ok: '', error: '', models: [] }),
     ]),
-  ) as Record<ProviderId, ReturnType<typeof signal<ProviderUi>>>;
+  ) as Record<ProviderId, WritableSignal<ProviderUi>>;
 
   protected patch(id: ProviderId, change: Partial<ProviderUi>): void {
     this.ui[id].update((u) => ({ ...u, ...change }));

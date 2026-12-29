@@ -33,8 +33,20 @@ async function send(
   if (!provider.browserSupported) {
     throw new AiError(`${provider.name} cannot be used from the browser.`);
   }
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, TIMEOUT_MS);
+  const cancel = () => controller.abort();
+  signal?.addEventListener('abort', cancel);
+  if (signal?.aborted) {
+    cancel();
+  }
+
   let response: Response;
+  let data: any;
   try {
     response = await fetch(provider.origin + path, {
       method: body === undefined ? 'GET' : 'POST',
@@ -45,21 +57,24 @@ async function send(
       cache: 'no-store',
       redirect: 'error',
       referrerPolicy: 'no-referrer',
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: controller.signal,
     });
+    data = await response.json().catch(() => null);
   } catch {
     if (signal?.aborted) {
       throw new AiError('The request was cancelled.');
     }
-    if (timeout.aborted) {
+    if (timedOut) {
       throw new AiError(`${provider.name} took too long to answer. Please try again.`);
     }
     throw new AiError(
       `Could not reach ${provider.name}. Check your connection. If it keeps failing, ${provider.name} may be blocking browser requests.`,
     );
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
   }
 
-  const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = String(data?.error?.message ?? '');
     if (response.status === 401 || response.status === 403 || /api key/i.test(detail)) {
