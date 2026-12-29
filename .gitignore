@@ -492,3 +492,4 @@ secrets.json
 node_modules/
 frontend/dist/
 frontend/.angular/
+.mail/

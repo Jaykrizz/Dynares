@@ -1,9 +1,11 @@
 using DynaRes.Application.Abstractions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DynaRes.Api.Controllers;
 
 [ApiController]
+[AllowAnonymous]
 [Route("api/system")]
 public sealed class SystemController(IDatabaseStatus database, IWebHostEnvironment environment) : ControllerBase
 {

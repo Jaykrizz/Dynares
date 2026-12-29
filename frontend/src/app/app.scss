@@ -11,7 +11,11 @@
 .topbar-inner {
   display: flex;
   align-items: center;
-  height: 64px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding-block: var(--space-2);
 }
 
 .brand {
@@ -34,4 +38,36 @@
   color: #fff;
   font-size: var(--text-md);
   font-weight: 700;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.nav-link {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  color: var(--accent);
+}
+
+.user {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .user {
+    display: none;
+  }
 }

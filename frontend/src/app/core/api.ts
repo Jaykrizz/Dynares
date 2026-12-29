@@ -1,0 +1,22 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { environment } from '../../environments/environment';
+
+export const apiUrl = (path: string): string => `${environment.apiBaseUrl}/api${path}`;
+
+export function errorCode(error: unknown): string | undefined {
+  return error instanceof HttpErrorResponse ? error.error?.code : undefined;
+}
+
+export function errorMessages(error: unknown): string[] {
+  if (!(error instanceof HttpErrorResponse) || error.status === 0 || error.status >= 500) {
+    return ['Something went wrong. Please try again.'];
+  }
+  const body = error.error;
+  if (Array.isArray(body?.messages) && body.messages.length) {
+    return body.messages;
+  }
+  if (body?.errors) {
+    return Object.values(body.errors as Record<string, string[]>).flat();
+  }
+  return [body?.title ?? 'Something went wrong. Please try again.'];
+}

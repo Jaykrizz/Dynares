@@ -1,0 +1,280 @@
+using System.Text;
+using DynaRes.Application.Abstractions;
+using DynaRes.Application.Accounts;
+using Microsoft.AspNetCore.Identity;
+using System.Buffers.Text;
+using Microsoft.Extensions.Options;
+
+namespace DynaRes.Infrastructure.Identity;
+
+internal sealed class AuthService(
+    UserManager<AppUser> users,
+    TokenService tokens,
+    IEmailSender email,
+    IOptions<AuthOptions> options,
+    TimeProvider clock) : IAuthService, IAccountService
+{
+    private readonly AuthOptions _options = options.Value;
+
+    public async Task<AuthResult> RegisterAsync(string address, string password, string displayName, CancellationToken ct = default)
+    {
+        address = address.Trim();
+        var user = new AppUser
+        {
+            UserName = address,
+            Email = address,
+            DisplayName = displayName.Trim(),
+            CreatedAtUtc = clock.GetUtcNow().UtcDateTime,
+        };
+
+        // Check the password first so the response does not depend on whether the email is taken.
+        var passwordErrors = new List<string>();
+        foreach (var validator in users.PasswordValidators)
+        {
+            var check = await validator.ValidateAsync(users, user, password);
+            passwordErrors.AddRange(check.Errors.Select(e => e.Description));
+        }
+
+        if (passwordErrors.Count > 0)
+        {
+            return AuthResult.Fail(AuthError.InvalidRequest, [.. passwordErrors]);
+        }
+
+        var existing = await users.FindByEmailAsync(address);
+        if (existing is not null)
+        {
+            if (existing.EmailConfirmed)
+            {
+                await email.SendAsync(new EmailMessage(address, "Your DynaRes account",
+                    $"Someone tried to sign up for DynaRes with this email. You already have an account.\n\nLog in: {Link("/login")}\nReset your password: {Link("/forgot-password")}"), ct);
+            }
+            else
+            {
+                await SendConfirmationAsync(existing, ct);
+            }
+
+            return AuthResult.Ok;
+        }
+
+        var created = await users.CreateAsync(user, password);
+        if (!created.Succeeded)
+        {
+            return Invalid(created);
+        }
+
+        await SendConfirmationAsync(user, ct);
+        return AuthResult.Ok;
+    }
+
+    public async Task<AuthResult> ConfirmEmailAsync(Guid userId, string token, CancellationToken ct = default)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        var decoded = Decode(token);
+        if (user is null || decoded is null)
+        {
+            return InvalidLink();
+        }
+
+        var result = await users.ConfirmEmailAsync(user, decoded);
+        return result.Succeeded ? AuthResult.Ok : InvalidLink();
+    }
+
+    public async Task ResendConfirmationAsync(string address, CancellationToken ct = default)
+    {
+        var user = await users.FindByEmailAsync(address.Trim());
+        if (user is { EmailConfirmed: false })
+        {
+            await SendConfirmationAsync(user, ct);
+        }
+    }
+
+    public async Task<AuthResult<AuthSession>> LoginAsync(string address, string password, CancellationToken ct = default)
+    {
+        var user = await users.FindByEmailAsync(address.Trim());
+        if (user is null)
+        {
+            return AuthResult<AuthSession>.Fail(AuthError.InvalidCredentials, "The email or password is incorrect.");
+        }
+
+        if (await users.IsLockedOutAsync(user))
+        {
+            return AuthResult<AuthSession>.Fail(AuthError.LockedOut, "Too many failed attempts. Try again in a few minutes.");
+        }
+
+        if (!await users.CheckPasswordAsync(user, password))
+        {
+            await users.AccessFailedAsync(user);
+            return AuthResult<AuthSession>.Fail(AuthError.InvalidCredentials, "The email or password is incorrect.");
+        }
+
+        await users.ResetAccessFailedCountAsync(user);
+
+        if (_options.RequireConfirmedEmail && !user.EmailConfirmed)
+        {
+            return AuthResult<AuthSession>.Fail(AuthError.EmailNotConfirmed, "Please verify your email before logging in.");
+        }
+
+        return AuthResult<AuthSession>.Ok(await CreateSessionAsync(user, Guid.CreateVersion7(), ct));
+    }
+
+    public async Task<AuthResult<AuthSession>> RefreshAsync(string refreshToken, CancellationToken ct = default)
+    {
+        var invalid = AuthResult<AuthSession>.Fail(AuthError.InvalidToken, "Your session has ended. Please log in again.");
+        var stored = await tokens.FindAsync(refreshToken, ct);
+        if (stored is null)
+        {
+            return invalid;
+        }
+
+        if (stored.RevokedAtUtc is not null)
+        {
+            // A token that was already used is being presented again, so end this sign-in.
+            await tokens.RevokeFamilyAsync(stored.FamilyId, ct);
+            return invalid;
+        }
+
+        if (!stored.IsActive(clock.GetUtcNow().UtcDateTime))
+        {
+            return invalid;
+        }
+
+        if (!await tokens.TryConsumeAsync(stored.Id, ct))
+        {
+            await tokens.RevokeFamilyAsync(stored.FamilyId, ct);
+            return invalid;
+        }
+
+        var user = await users.FindByIdAsync(stored.UserId.ToString());
+        if (user is null)
+        {
+            return invalid;
+        }
+
+        return AuthResult<AuthSession>.Ok(await CreateSessionAsync(user, stored.FamilyId, ct));
+    }
+
+    public async Task LogoutAsync(string refreshToken, CancellationToken ct = default)
+    {
+        var stored = await tokens.FindAsync(refreshToken, ct);
+        if (stored is not null)
+        {
+            await tokens.RevokeFamilyAsync(stored.FamilyId, ct);
+        }
+    }
+
+    public async Task ForgotPasswordAsync(string address, CancellationToken ct = default)
+    {
+        var user = await users.FindByEmailAsync(address.Trim());
+        if (user is null)
+        {
+            return;
+        }
+
+        var token = Encode(await users.GeneratePasswordResetTokenAsync(user));
+        var link = Link($"/reset-password?userId={user.Id}&token={token}");
+        await email.SendAsync(new EmailMessage(user.Email!, "Reset your DynaRes password",
+            $"Use this link to choose a new password:\n\n{link}\n\nIf you did not ask for this, you can ignore this email."), ct);
+    }
+
+    public async Task<AuthResult> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken ct = default)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        var decoded = Decode(token);
+        if (user is null || decoded is null)
+        {
+            return InvalidLink();
+        }
+
+        var result = await users.ResetPasswordAsync(user, decoded, newPassword);
+        if (!result.Succeeded)
+        {
+            return result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken)) ? InvalidLink() : Invalid(result);
+        }
+
+        // Opening the reset link proves the user controls this inbox.
+        user.EmailConfirmed = true;
+        await users.UpdateAsync(user);
+        await users.ResetAccessFailedCountAsync(user);
+        await users.SetLockoutEndDateAsync(user, null);
+        await tokens.RevokeAllForUserAsync(user.Id, ct);
+        return AuthResult.Ok;
+    }
+
+    public async Task<bool> IsSessionValidAsync(Guid userId, string securityStamp, CancellationToken ct = default)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        return user is not null && TokenService.StampFor(user) == securityStamp;
+    }
+
+    public async Task<UserProfile?> GetProfileAsync(Guid userId, CancellationToken ct = default) =>
+        (await users.FindByIdAsync(userId.ToString()))?.ToProfile();
+
+    public async Task<AuthResult<UserProfile>> UpdateProfileAsync(Guid userId, string displayName, CancellationToken ct = default)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return AuthResult<UserProfile>.Fail(AuthError.NotFound, "Account not found.");
+        }
+
+        user.DisplayName = displayName.Trim();
+        var result = await users.UpdateAsync(user);
+        return result.Succeeded
+            ? AuthResult<UserProfile>.Ok(user.ToProfile())
+            : AuthResult<UserProfile>.Fail(AuthError.InvalidRequest, [.. result.Errors.Select(e => e.Description)]);
+    }
+
+    public async Task<AuthResult> DeleteAccountAsync(Guid userId, string password, CancellationToken ct = default)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return AuthResult.Fail(AuthError.NotFound, "Account not found.");
+        }
+
+        if (!await users.CheckPasswordAsync(user, password))
+        {
+            return AuthResult.Fail(AuthError.InvalidRequest, "The password is incorrect.");
+        }
+
+        var result = await users.DeleteAsync(user);
+        return result.Succeeded ? AuthResult.Ok : Invalid(result);
+    }
+
+    private async Task<AuthSession> CreateSessionAsync(AppUser user, Guid familyId, CancellationToken ct)
+    {
+        var access = tokens.CreateAccessToken(user);
+        var refresh = await tokens.CreateRefreshTokenAsync(user.Id, familyId, ct);
+        return new AuthSession(access.Token, access.ExpiresAtUtc, refresh.Token, refresh.ExpiresAtUtc, user.ToProfile());
+    }
+
+    private async Task SendConfirmationAsync(AppUser user, CancellationToken ct)
+    {
+        var token = Encode(await users.GenerateEmailConfirmationTokenAsync(user));
+        var link = Link($"/verify-email?userId={user.Id}&token={token}");
+        await email.SendAsync(new EmailMessage(user.Email!, "Verify your DynaRes email",
+            $"Welcome to DynaRes. Open this link to verify your email:\n\n{link}"), ct);
+    }
+
+    private string Link(string path) => _options.FrontendBaseUrl.TrimEnd('/') + path;
+
+    private static string Encode(string token) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(token));
+
+    private static string? Decode(string token)
+    {
+        try
+        {
+            return Encoding.UTF8.GetString(Base64Url.DecodeFromChars(token));
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    private static AuthResult InvalidLink() =>
+        AuthResult.Fail(AuthError.InvalidToken, "This link is invalid or has expired.");
+
+    private static AuthResult Invalid(IdentityResult result) =>
+        AuthResult.Fail(AuthError.InvalidRequest, [.. result.Errors.Select(e => e.Description)]);
+}

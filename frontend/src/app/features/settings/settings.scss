@@ -1,0 +1,10 @@
+.settings {
+  max-width: 640px;
+  gap: var(--space-6);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

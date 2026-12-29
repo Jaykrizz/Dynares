@@ -1,0 +1,68 @@
+<section class="page stack settings">
+  <h1>Settings</h1>
+
+  <div class="card stack">
+    <h2>Profile</h2>
+    <form class="stack" [formGroup]="profileForm" (ngSubmit)="save()" novalidate>
+      <app-form-errors [errors]="profileState.errors()" />
+      @if (saved()) {
+        <p class="alert alert-success" role="status">Your profile was saved.</p>
+      }
+      <div class="field">
+        <label for="displayName">Name</label>
+        <input id="displayName" class="input" formControlName="displayName" autocomplete="name" />
+        @if (profileForm.controls.displayName.invalid && profileForm.controls.displayName.touched) {
+          <span class="field-error">Enter your name.</span>
+        }
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" class="input" [value]="auth.user()?.email ?? ''" disabled />
+        <span class="hint">
+          {{ auth.user()?.emailConfirmed ? 'Verified' : 'Not verified' }} · Member since
+          {{ auth.user()?.createdAtUtc | date: 'mediumDate' }}
+        </span>
+      </div>
+      <div>
+        <button class="btn btn-primary" type="submit" [disabled]="profileState.busy()">
+          Save profile
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card stack">
+    <h2>Delete account</h2>
+    <p class="muted">This permanently removes your account and everything in it.</p>
+    @if (confirmingDelete()) {
+      <form class="stack" [formGroup]="deleteForm" (ngSubmit)="deleteAccount()" novalidate>
+        <app-form-errors [errors]="deleteState.errors()" />
+        <div class="field">
+          <label for="delete-password">Enter your password to confirm</label>
+          <input
+            id="delete-password"
+            class="input"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          @if (deleteForm.controls.password.invalid && deleteForm.controls.password.touched) {
+            <span class="field-error">Enter your password.</span>
+          }
+        </div>
+        <div class="actions">
+          <button class="btn btn-danger" type="submit" [disabled]="deleteState.busy()">
+            Delete my account
+          </button>
+          <button class="btn" type="button" (click)="cancelDelete()">Cancel</button>
+        </div>
+      </form>
+    } @else {
+      <div>
+        <button class="btn btn-danger" type="button" (click)="confirmingDelete.set(true)">
+          Delete account
+        </button>
+      </div>
+    }
+  </div>
+</section>

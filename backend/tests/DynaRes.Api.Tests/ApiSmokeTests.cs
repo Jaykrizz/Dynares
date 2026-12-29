@@ -14,6 +14,9 @@ public sealed class ApiSmokeTests
         {
             builder.UseEnvironment(environment);
             builder.UseSetting("ConnectionStrings:Default", UnreachableDatabase);
+            builder.UseSetting("Auth:SigningKey", new string('k', 48));
+            builder.UseSetting("Auth:FrontendBaseUrl", "http://localhost:4200");
+            builder.UseSetting("Email:Provider", "File");
         });
 
     [Fact]

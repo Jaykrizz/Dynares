@@ -1,0 +1,49 @@
+<section class="card auth-card stack">
+  <h1>Log in</h1>
+  @if (notice() === 'reset') {
+    <p class="alert alert-success" role="status">
+      Your password was changed. Log in with the new one.
+    </p>
+  }
+  <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <app-form-errors [errors]="state.errors()" />
+    @if (unverified(); as email) {
+      <p class="small">
+        <a routerLink="/verify-email" [queryParams]="{ email }">Send a new verification link</a>
+      </p>
+    }
+    <div class="field">
+      <label for="email">Email</label>
+      <input
+        id="email"
+        class="input"
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        [attr.aria-invalid]="invalid('email')"
+      />
+      @if (invalid('email')) {
+        <span class="field-error">Enter a valid email address.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input
+        id="password"
+        class="input"
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+        [attr.aria-invalid]="invalid('password')"
+      />
+      @if (invalid('password')) {
+        <span class="field-error">Enter your password.</span>
+      }
+    </div>
+    <button class="btn btn-primary btn-block" type="submit" [disabled]="state.busy()">
+      {{ state.busy() ? 'Logging in…' : 'Log in' }}
+    </button>
+  </form>
+  <p class="small"><a routerLink="/forgot-password">Forgot your password?</a></p>
+  <p class="small muted">New to DynaRes? <a routerLink="/signup">Create an account</a></p>
+</section>

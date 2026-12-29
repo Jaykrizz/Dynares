@@ -1,6 +1,6 @@
 # DynaRes
 
-DynaRes is a resume builder. This repository holds the project foundation: an ASP.NET Core API, an Angular app, and a MySQL database.
+DynaRes is a resume builder with an ASP.NET Core API, an Angular app, and a MySQL database.
 
 ## Layout
 
@@ -8,12 +8,12 @@ DynaRes is a resume builder. This repository holds the project foundation: an AS
 backend/
   DynaRes.slnx
   src/
-    DynaRes.Api             HTTP endpoints, health checks, API docs, configuration
+    DynaRes.Api             HTTP endpoints, auth setup, health checks, API docs
     DynaRes.Application     Use cases and the interfaces infrastructure implements
     DynaRes.Domain          Core entities and rules
-    DynaRes.Infrastructure  EF Core, MySQL, and migrations
+    DynaRes.Infrastructure  EF Core, MySQL, Identity, email, and migrations
   tests/
-    DynaRes.Api.Tests       API smoke tests
+    DynaRes.Api.Tests       API and authentication tests
 frontend/
   src/app/core              App-wide services
   src/app/features          Feature areas (standalone components)
@@ -64,6 +64,9 @@ The API listens on http://localhost:5080.
 | `/health/live` | The API process is running |
 | `/health/ready` | The API can reach MySQL |
 | `/api/system/status` | Environment and database migration status |
+| `/api/auth/*` | Sign up, verify email, log in, refresh, log out, reset password |
+| `/api/account` | Profile and account deletion (signed in) |
+| `/api/resumes` | Placeholder for private resume data (signed in) |
 | `/swagger` | Swagger UI |
 | `/openapi/v1.json` | OpenAPI document |
 
@@ -77,6 +80,16 @@ npm start
 
 Open http://localhost:4200. The dev server forwards `/api` and `/health` to the API.
 
+## Accounts
+
+Users sign up, verify their email, and then log in. Every controller endpoint needs a signed-in user unless it is marked `[AllowAnonymous]`.
+
+- The access token lasts 15 minutes and is kept only in browser memory.
+- The refresh token is an HttpOnly cookie scoped to `/api/auth`. Only its hash is stored, and each use replaces it. Reusing an old one ends that session.
+- Cookie-based endpoints require the `X-DynaRes-Client: web` header.
+- In development, emails are saved as text files in `backend/src/DynaRes.Api/.mail`. Open the newest file to find the verification or reset link.
+- Development makes a temporary signing key when `Auth:SigningKey` is empty.
+
 ## Environments
 
 | | Development | Staging | Production |
@@ -84,10 +97,16 @@ Open http://localhost:4200. The dev server forwards `/api` and `/health` to the 
 | API | `appsettings.Development.json` | `appsettings.Staging.json` | `appsettings.Production.json` |
 | Angular | `npm run build:development` | `npm run build:staging` | `npm run build` |
 | API docs | On | On | Off |
+| Email | Saved to files | SMTP | SMTP |
+| Refresh cookie | HttpOnly, SameSite=Strict | Also Secure | Also Secure |
 
 Pick the API environment with `ASPNETCORE_ENVIRONMENT`. Outside development, supply settings as environment variables:
 
 - `ConnectionStrings__Default` (required)
+- `Auth__SigningKey` (required, at least 32 bytes)
+- `Auth__FrontendBaseUrl` (required, used in email links)
+- `Email__Smtp__Host`, `Email__Smtp__UserName`, `Email__Smtp__Password`, and `Email__From` for sending email
+- `Auth__RefreshCookie__SameSite` and `Auth__RefreshCookie__Domain` if the web app and API are on different sites
 - `Cors__AllowedOrigins__0` (the frontend origin, if it differs from the API origin)
 - `Database__ServerVersion` (defaults to `8.0.36`)
 
@@ -99,5 +118,7 @@ Angular environment files are sent to the browser, so keep secrets out of them. 
 cd backend && dotnet test
 cd frontend && npx ng test --watch=false
 ```
+
+The authentication tests use an in-memory SQLite database. To run them on MySQL, set `DYNARES_TEST_MYSQL` to a connection string for a throwaway database; the tests recreate it.
 
 CI runs both on pull requests and on pushes to `main`.

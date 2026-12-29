@@ -28,7 +28,12 @@ origin({
             "dotnet tool restore",
             "dotnet ef migrations has-pending-model-changes --project src/DynaRes.Infrastructure --startup-project src/DynaRes.Api --configuration Release --no-build",
           ].join("\n"),
-          env: { ConnectionStrings__Default: "Server=localhost;Database=dynares;User=ci" },
+          env: {
+            ConnectionStrings__Default: "Server=localhost;Database=dynares;User=ci",
+            Auth__SigningKey: "ci-only-placeholder-signing-key-not-a-secret",
+            Auth__FrontendBaseUrl: "http://localhost:4200",
+            Email__Provider: "File",
+          },
         },
       ],
     },

@@ -1,0 +1,41 @@
+<section class="card auth-card stack">
+  <h1>Verify your email</h1>
+  @switch (status()) {
+    @case ('verifying') {
+      <p class="muted" role="status">Checking your link…</p>
+    }
+    @case ('verified') {
+      <p class="alert alert-success" role="status">Your email is verified.</p>
+      <a class="btn btn-primary btn-block" routerLink="/login">Log in</a>
+    }
+    @default {
+      <app-form-errors [errors]="state.errors()" />
+      @if (resent()) {
+        <p class="alert alert-success" role="status">
+          If that account needs verifying, a new link is on its way.
+        </p>
+      } @else {
+        <p class="muted">Enter your email and we will send you a new verification link.</p>
+        <form class="stack" [formGroup]="form" (ngSubmit)="resend()" novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              class="input"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+            />
+            @if (form.controls.email.invalid && form.controls.email.touched) {
+              <span class="field-error">Enter a valid email address.</span>
+            }
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" [disabled]="state.busy()">
+            Send new link
+          </button>
+        </form>
+      }
+      <p class="small"><a routerLink="/login">Back to log in</a></p>
+    }
+  }
+</section>
