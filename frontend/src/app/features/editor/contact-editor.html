@@ -1,0 +1,116 @@
+@let c = contact();
+<h2>Contact details</h2>
+<div class="fields">
+  <div class="field">
+    <label for="c-name">Full name</label>
+    <input
+      id="c-name"
+      class="input"
+      autocomplete="name"
+      [(ngModel)]="c.fullName"
+      (ngModelChange)="store.changed()"
+      [maxlength]="limits.short"
+    />
+  </div>
+  <div class="field">
+    <label for="c-headline">Headline</label>
+    <input
+      id="c-headline"
+      class="input"
+      placeholder="e.g. Software engineer"
+      [(ngModel)]="c.headline"
+      (ngModelChange)="store.changed()"
+      [maxlength]="limits.short"
+    />
+  </div>
+  <div class="field">
+    <label for="c-email">Email</label>
+    <input
+      id="c-email"
+      class="input"
+      type="email"
+      autocomplete="email"
+      [(ngModel)]="c.email"
+      (ngModelChange)="store.changed()"
+      [maxlength]="limits.email"
+    />
+  </div>
+  <div class="field">
+    <label for="c-phone">Phone</label>
+    <input
+      id="c-phone"
+      class="input"
+      type="tel"
+      autocomplete="tel"
+      [(ngModel)]="c.phone"
+      (ngModelChange)="store.changed()"
+      [maxlength]="limits.phone"
+    />
+  </div>
+  <div class="field">
+    <label for="c-location">Location</label>
+    <input
+      id="c-location"
+      class="input"
+      [(ngModel)]="c.location"
+      (ngModelChange)="store.changed()"
+      [maxlength]="limits.short"
+    />
+  </div>
+</div>
+
+<div class="stack">
+  <h3>Links</h3>
+  @for (link of c.links; track link.id; let i = $index) {
+    <div class="subcard">
+      <div class="subhead">
+        <span class="muted small">Link {{ i + 1 }}</span>
+        <button class="icon-btn" type="button" (click)="removeLink(i)" aria-label="Remove link">
+          ✕
+        </button>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label [for]="link.id + '-label'">Link label</label>
+          <input
+            [id]="link.id + '-label'"
+            class="input"
+            placeholder="e.g. LinkedIn"
+            [(ngModel)]="link.label"
+            (ngModelChange)="store.changed()"
+            [maxlength]="limits.short"
+          />
+        </div>
+        <div class="field">
+          <label [for]="link.id + '-url'">Link address</label>
+          <input
+            [id]="link.id + '-url'"
+            class="input"
+            type="url"
+            placeholder="https://"
+            [(ngModel)]="link.url"
+            (ngModelChange)="store.changed()"
+            (blur)="fixUrl(link)"
+            [maxlength]="limits.url"
+            [attr.aria-invalid]="!isValidUrl(link.url)"
+          />
+          @if (!isValidUrl(link.url)) {
+            <span class="field-error">Use a link that starts with http:// or https://.</span>
+          }
+        </div>
+      </div>
+    </div>
+  }
+  <div>
+    <button
+      class="btn btn-sm"
+      type="button"
+      (click)="addLink()"
+      [disabled]="c.links.length >= limits.links"
+    >
+      + Add link
+    </button>
+  </div>
+</div>
+
+<app-custom-fields [fields]="c.customFields" />

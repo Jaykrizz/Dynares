@@ -1,0 +1,80 @@
+@let s = section();
+<div class="subhead">
+  <h2>{{ s.title || 'Untitled section' }}</h2>
+  <label class="check">
+    <input type="checkbox" [(ngModel)]="s.visible" (ngModelChange)="store.changed()" />
+    Show on resume
+  </label>
+</div>
+
+@if (!s.visible) {
+  <p class="alert muted">This section is hidden. Its content is kept.</p>
+}
+
+<div class="field">
+  <label [for]="s.id + '-title'">Section title</label>
+  <input
+    [id]="s.id + '-title'"
+    class="input"
+    [(ngModel)]="s.title"
+    (ngModelChange)="store.changed()"
+    [maxlength]="limits.short"
+    [attr.aria-invalid]="!s.title.trim()"
+  />
+  @if (!s.title.trim()) {
+    <span class="field-error">Enter a section title.</span>
+  }
+</div>
+
+@if (s.type === 'summary' || s.type === 'custom') {
+  <div class="field">
+    <label [for]="s.id + '-text'">{{ s.type === 'summary' ? 'Summary' : 'Introduction' }}</label>
+    <textarea
+      [id]="s.id + '-text'"
+      class="input"
+      [class.summary]="s.type === 'summary'"
+      [placeholder]="s.type === 'summary' ? 'A few sentences about you and what you do best.' : ''"
+      [(ngModel)]="s.text"
+      (ngModelChange)="store.changed()"
+      [maxlength]="limits.long"
+    ></textarea>
+    <span class="hint">{{ s.text.length }} / {{ limits.long }}</span>
+  </div>
+}
+
+@if (s.type !== 'summary') {
+  <div class="stack">
+    @for (entry of s.entries; track entry.id; let i = $index) {
+      <app-entry-editor
+        [entry]="entry"
+        [layout]="layout()"
+        [index]="i"
+        [count]="s.entries.length"
+        (moved)="moveEntry(i, $event)"
+        (removed)="removeEntry(i)"
+      />
+    } @empty {
+      <p class="muted">Nothing here yet.</p>
+    }
+    <div>
+      <button
+        class="btn btn-primary"
+        type="button"
+        (click)="addEntry()"
+        [disabled]="s.entries.length >= limits.entries"
+      >
+        + Add {{ layout().item }}
+      </button>
+    </div>
+  </div>
+}
+
+<app-custom-fields [fields]="s.customFields" />
+
+@if (s.type === 'custom') {
+  <div>
+    <button class="btn btn-danger btn-sm" type="button" (click)="removed.emit()">
+      Delete section
+    </button>
+  </div>
+}

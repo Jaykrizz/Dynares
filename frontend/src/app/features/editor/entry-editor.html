@@ -1,0 +1,204 @@
+@let e = entry();
+@let l = layout();
+<article class="subcard" [attr.aria-label]="e.title || l.item + ' ' + (index() + 1)">
+  <div class="subhead">
+    <h3>{{ e.title || 'New ' + l.item }}</h3>
+    <div class="tools">
+      <button
+        class="icon-btn"
+        type="button"
+        (click)="moved.emit(-1)"
+        [disabled]="index() === 0"
+        [attr.aria-label]="'Move ' + l.item + ' up'"
+      >
+        ↑
+      </button>
+      <button
+        class="icon-btn"
+        type="button"
+        (click)="moved.emit(1)"
+        [disabled]="index() === count() - 1"
+        [attr.aria-label]="'Move ' + l.item + ' down'"
+      >
+        ↓
+      </button>
+      <button
+        class="icon-btn"
+        type="button"
+        (click)="removed.emit()"
+        [attr.aria-label]="'Remove ' + l.item"
+      >
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <div class="fields">
+    <div class="field">
+      <label [for]="id() + '-title'">{{ l.title }}</label>
+      <input
+        [id]="id() + '-title'"
+        class="input"
+        [(ngModel)]="e.title"
+        (ngModelChange)="store.changed()"
+        [maxlength]="limits.short"
+      />
+    </div>
+    @if (l.subtitle) {
+      <div class="field">
+        <label [for]="id() + '-subtitle'">{{ l.subtitle ?? 'Subtitle' }}</label>
+        <input
+          [id]="id() + '-subtitle'"
+          class="input"
+          [(ngModel)]="e.subtitle"
+          (ngModelChange)="store.changed()"
+          [maxlength]="limits.short"
+        />
+      </div>
+    }
+    @if (l.location) {
+      <div class="field">
+        <label [for]="id() + '-location'">Location</label>
+        <input
+          [id]="id() + '-location'"
+          class="input"
+          [(ngModel)]="e.location"
+          (ngModelChange)="store.changed()"
+          [maxlength]="limits.short"
+        />
+      </div>
+    }
+    @if (l.url) {
+      <div class="field">
+        <label [for]="id() + '-url'">{{ l.url ?? 'Link' }}</label>
+        <input
+          [id]="id() + '-url'"
+          class="input"
+          type="url"
+          placeholder="https://"
+          [(ngModel)]="e.url"
+          (ngModelChange)="store.changed()"
+          (blur)="fixUrl()"
+          [maxlength]="limits.url"
+          [attr.aria-invalid]="urlInvalid()"
+        />
+        @if (urlInvalid()) {
+          <span class="field-error">Use a link that starts with http:// or https://.</span>
+        }
+      </div>
+    }
+    @if (l.dates) {
+      <div class="field">
+        <label [for]="id() + '-start'">{{ l.dates === 'single' ? 'Date' : 'Start date' }}</label>
+        <input
+          [id]="id() + '-start'"
+          class="input"
+          [type]="dateType(e.startDate)"
+          [ngModel]="e.startDate ?? ''"
+          (ngModelChange)="setDate('startDate', $event)"
+        />
+      </div>
+    }
+    @if (l.dates === 'range') {
+      <div class="field">
+        <label [for]="id() + '-end'">End date</label>
+        <input
+          [id]="id() + '-end'"
+          class="input"
+          [type]="dateType(e.endDate)"
+          [ngModel]="e.endDate ?? ''"
+          (ngModelChange)="setDate('endDate', $event)"
+          [disabled]="e.isCurrent"
+          [attr.aria-invalid]="datesInvalid()"
+        />
+        @if (datesInvalid()) {
+          <span class="field-error">The end date is before the start date.</span>
+        }
+      </div>
+      <label class="check wide">
+        <input type="checkbox" [ngModel]="e.isCurrent" (ngModelChange)="setCurrent($event)" />
+        {{ l.current ?? 'Ongoing' }}
+      </label>
+    }
+    @if (l.description) {
+      <div class="field wide">
+        <label [for]="id() + '-description'">{{ l.description ?? 'Description' }}</label>
+        <textarea
+          [id]="id() + '-description'"
+          class="input"
+          [(ngModel)]="e.description"
+          (ngModelChange)="store.changed()"
+          [maxlength]="limits.long"
+        ></textarea>
+      </div>
+    }
+    @if (l.tags) {
+      <app-tag-input
+        class="wide"
+        [inputId]="id() + '-tags'"
+        [label]="l.tags ?? 'Tags'"
+        [tags]="e.tags"
+      />
+    }
+    @if (l.bullets) {
+      <fieldset class="field wide bullets">
+        <legend>{{ l.bullets ?? 'Bullet points' }}</legend>
+        @for (bullet of e.bullets; track $index; let i = $index, last = $last) {
+          <div class="inline-row">
+            <label class="sr-only" [for]="id() + '-b' + i">{{
+              (l.bullets ?? 'Bullet points') + ' ' + (i + 1)
+            }}</label>
+            <textarea
+              [id]="id() + '-b' + i"
+              class="input bullet"
+              rows="1"
+              [ngModel]="bullet"
+              (ngModelChange)="setBullet(i, $event)"
+              [maxlength]="limits.bullet"
+            ></textarea>
+            <div class="tools">
+              <button
+                class="icon-btn"
+                type="button"
+                (click)="moveBullet(i, -1)"
+                [disabled]="i === 0"
+                aria-label="Move point up"
+              >
+                ↑
+              </button>
+              <button
+                class="icon-btn"
+                type="button"
+                (click)="moveBullet(i, 1)"
+                [disabled]="last"
+                aria-label="Move point down"
+              >
+                ↓
+              </button>
+              <button
+                class="icon-btn"
+                type="button"
+                (click)="removeBullet(i)"
+                aria-label="Remove point"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        }
+        <div>
+          <button
+            class="btn btn-sm"
+            type="button"
+            (click)="addBullet()"
+            [disabled]="e.bullets.length >= limits.bullets"
+          >
+            + Add point
+          </button>
+        </div>
+      </fieldset>
+    }
+  </div>
+
+  <app-custom-fields [fields]="e.customFields" />
+</article>

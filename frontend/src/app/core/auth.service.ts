@@ -97,7 +97,11 @@ export class AuthService {
   }
 
   async deleteAccount(password: string): Promise<void> {
+    const userId = this.user()?.id;
     await firstValueFrom(this.http.delete(apiUrl('/account'), { body: { password } }));
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith(`dynares.draft.${userId}.`))
+      .forEach((key) => localStorage.removeItem(key));
     this.setSession(null);
     await this.logout().catch(() => undefined);
   }

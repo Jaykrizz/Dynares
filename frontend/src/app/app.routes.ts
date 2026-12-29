@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth.guards';
+import { authGuard, guestGuard, leaveGuard } from './core/auth.guards';
 
 export const routes: Routes = [
   {
@@ -40,6 +40,13 @@ export const routes: Routes = [
     title: 'Dashboard · DynaRes',
     canActivate: [authGuard],
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
+    path: 'resumes/:id',
+    title: 'Edit resume · DynaRes',
+    canActivate: [authGuard],
+    canDeactivate: [leaveGuard],
+    loadComponent: () => import('./features/editor/editor').then((m) => m.Editor),
   },
   {
     path: 'settings',

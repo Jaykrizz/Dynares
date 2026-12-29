@@ -1,0 +1,165 @@
+<section class="page stack dashboard">
+  <div class="head">
+    <div>
+      <h1>Welcome, {{ auth.user()?.displayName }}</h1>
+      <p class="muted">Your resumes are all here.</p>
+    </div>
+    @if (!creating()) {
+      <button class="btn btn-primary" type="button" (click)="startCreate()">New resume</button>
+    }
+  </div>
+
+  <app-form-errors [errors]="action.errors()" />
+
+  @if (creating()) {
+    <form class="card create" (ngSubmit)="create()">
+      <div class="field grow">
+        <label for="new-title">Resume title</label>
+        <input
+          id="new-title"
+          class="input"
+          name="newTitle"
+          [(ngModel)]="newTitle"
+          [maxlength]="maxTitle"
+          placeholder="e.g. Frontend developer"
+        />
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" type="submit" [disabled]="action.busy()">Create</button>
+        <button class="btn" type="button" (click)="creating.set(false); action.errors.set([])">
+          Cancel
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (page(); as p) {
+    @if (p.totalCount > 0 || search) {
+      <div class="field search">
+        <label for="search" class="sr-only">Search resumes</label>
+        <input
+          id="search"
+          class="input"
+          type="search"
+          placeholder="Search resumes"
+          [(ngModel)]="search"
+          (ngModelChange)="onSearch()"
+          [maxlength]="maxTitle"
+        />
+      </div>
+    }
+
+    <app-form-errors [errors]="state.errors()" />
+
+    @if (p.items.length) {
+      <ul class="grid">
+        @for (resume of p.items; track resume.id) {
+          <li class="card resume-card">
+            @if (renaming() === resume.id) {
+              <form class="stack" (ngSubmit)="rename(resume)">
+                <div class="field">
+                  <label [for]="'rename-' + resume.id">New title</label>
+                  <input
+                    [id]="'rename-' + resume.id"
+                    class="input"
+                    name="renameTitle"
+                    [(ngModel)]="renameTitle"
+                    [maxlength]="maxTitle"
+                  />
+                </div>
+                <div class="row">
+                  <button class="btn btn-primary" type="submit" [disabled]="action.busy()">
+                    Save
+                  </button>
+                  <button class="btn" type="button" (click)="renaming.set(null)">Cancel</button>
+                </div>
+              </form>
+            } @else {
+              <a class="resume-link" [routerLink]="['/resumes', resume.id]">
+                <h2>{{ resume.title }}</h2>
+                <span class="muted small">Edited {{ resume.updatedAtUtc | date: 'medium' }}</span>
+              </a>
+              @if (deleting() === resume.id) {
+                <div class="stack confirm">
+                  <p class="small">Delete this resume? This can't be undone.</p>
+                  <div class="row">
+                    <button
+                      class="btn btn-danger"
+                      type="button"
+                      (click)="remove(resume)"
+                      [disabled]="action.busy()"
+                    >
+                      Yes, delete
+                    </button>
+                    <button class="btn" type="button" (click)="deleting.set(null)">Keep</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="row actions">
+                  <a class="btn btn-sm" [routerLink]="['/resumes', resume.id]">Edit</a>
+                  <button
+                    class="btn btn-sm"
+                    type="button"
+                    (click)="duplicate(resume)"
+                    [disabled]="action.busy()"
+                    [attr.aria-label]="'Duplicate ' + resume.title"
+                  >
+                    Duplicate
+                  </button>
+                  <button
+                    class="btn btn-sm"
+                    type="button"
+                    (click)="startRename(resume)"
+                    [attr.aria-label]="'Rename ' + resume.title"
+                  >
+                    Rename
+                  </button>
+                  <button
+                    class="btn btn-sm btn-danger"
+                    type="button"
+                    (click)="startDelete(resume)"
+                    [attr.aria-label]="'Delete ' + resume.title"
+                  >
+                    Delete
+                  </button>
+                </div>
+              }
+            }
+          </li>
+        }
+      </ul>
+
+      @if (p.totalPages > 1) {
+        <nav class="pager" aria-label="Pages">
+          <button class="btn" type="button" (click)="load(p.page - 1)" [disabled]="p.page <= 1">
+            Previous
+          </button>
+          <span class="muted small">Page {{ p.page }} of {{ p.totalPages }}</span>
+          <button
+            class="btn"
+            type="button"
+            (click)="load(p.page + 1)"
+            [disabled]="p.page >= p.totalPages"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    } @else if (search) {
+      <p class="card muted">No resumes match "{{ search }}".</p>
+    } @else if (!creating()) {
+      <div class="card empty stack">
+        <h2>No resumes yet</h2>
+        <p class="muted">Create your first resume to get started.</p>
+        <div>
+          <button class="btn" type="button" (click)="startCreate()">Create a resume</button>
+        </div>
+      </div>
+    }
+  } @else if (state.errors().length) {
+    <app-form-errors [errors]="state.errors()" />
+    <div><button class="btn" type="button" (click)="load(1)">Try again</button></div>
+  } @else {
+    <p class="muted">Loading your resumes…</p>
+  }
+</section>

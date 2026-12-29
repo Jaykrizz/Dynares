@@ -1,0 +1,129 @@
+@if (fields().length) {
+  <h3>Custom fields</h3>
+}
+@for (field of fields(); track field.id; let i = $index, last = $last) {
+  <div class="custom-field">
+    <div class="custom-head">
+      <div class="field">
+        <label [for]="field.id + '-label'">Field label</label>
+        <input
+          [id]="field.id + '-label'"
+          class="input"
+          [(ngModel)]="field.label"
+          (ngModelChange)="store.changed()"
+          [maxlength]="limits.short"
+          [attr.aria-invalid]="!field.label.trim()"
+        />
+      </div>
+      <div class="field">
+        <label [for]="field.id + '-type'">Type</label>
+        <select
+          [id]="field.id + '-type'"
+          class="input"
+          [ngModel]="field.type"
+          (ngModelChange)="setType(field, $event)"
+        >
+          @if (!known(field.type)) {
+            <option [value]="field.type">{{ field.type }}</option>
+          }
+          @for (type of types; track type.value) {
+            <option [value]="type.value">{{ type.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="tools">
+        <button
+          class="icon-btn"
+          type="button"
+          (click)="move(i, -1)"
+          [disabled]="i === 0"
+          aria-label="Move field up"
+        >
+          ↑
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          (click)="move(i, 1)"
+          [disabled]="last"
+          aria-label="Move field down"
+        >
+          ↓
+        </button>
+        <button class="icon-btn" type="button" (click)="remove(i)" aria-label="Remove field">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    @switch (field.type) {
+      @case ('boolean') {
+        <label class="check">
+          <input type="checkbox" [(ngModel)]="field.value" (ngModelChange)="store.changed()" />
+          {{ field.label || 'Value' }}
+        </label>
+      }
+      @case ('list') {
+        <app-tag-input
+          [inputId]="field.id + '-value'"
+          [label]="field.label || 'Value'"
+          [tags]="list(field)"
+        />
+      }
+      @default {
+        <div class="field">
+          <label [for]="field.id + '-value'">{{ field.label || 'Value' }}</label>
+          @switch (field.type) {
+            @case ('textarea') {
+              <textarea
+                [id]="field.id + '-value'"
+                class="input"
+                [(ngModel)]="field.value"
+                (ngModelChange)="store.changed()"
+                [maxlength]="limits.long"
+              ></textarea>
+            }
+            @case ('number') {
+              <input
+                [id]="field.id + '-value'"
+                class="input"
+                type="number"
+                [(ngModel)]="field.value"
+                (ngModelChange)="store.changed()"
+              />
+            }
+            @case ('date') {
+              <input
+                [id]="field.id + '-value'"
+                class="input"
+                type="date"
+                [(ngModel)]="field.value"
+                (ngModelChange)="store.changed()"
+              />
+            }
+            @default {
+              <input
+                [id]="field.id + '-value'"
+                class="input"
+                [type]="field.type === 'url' ? 'url' : 'text'"
+                [(ngModel)]="field.value"
+                (ngModelChange)="store.changed()"
+                [maxlength]="limits.long"
+              />
+            }
+          }
+        </div>
+      }
+    }
+  </div>
+}
+<div>
+  <button
+    class="btn btn-sm"
+    type="button"
+    (click)="add()"
+    [disabled]="fields().length >= limits.customFields"
+  >
+    + Add custom field
+  </button>
+</div>

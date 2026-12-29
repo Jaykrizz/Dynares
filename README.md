@@ -106,6 +106,8 @@ Each resume belongs to one user. Its sections and entries are stored as a versio
 
 Update, rename, and delete need the `version` you last read. A stale version returns `409 Conflict`. Another user's resume returns `404 Not Found`.
 
+In the web app, `/dashboard` lists resumes and `/resumes/{id}` opens the editor. The editor saves automatically. If a save fails, the unsaved changes are kept in this browser's local storage and offered for recovery next time.
+
 ## Environments
 
 | | Development | Staging | Production |
