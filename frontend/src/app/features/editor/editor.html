@@ -270,6 +270,11 @@
       </fieldset>
 
       <aside class="preview-pane" aria-label="Resume preview">
+        <app-font-controls
+          prefix="p"
+          [compact]="true"
+          [class.in-design]="selected() === 'design'"
+        />
         <div class="preview-bar">
           <span class="small muted">
             Live preview · {{ preview.pages().length }}

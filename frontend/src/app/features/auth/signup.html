@@ -69,10 +69,6 @@
           <span class="field-error">The passwords do not match.</span>
         }
       </div>
-      <p class="small muted">
-        By signing up, you agree to the <a routerLink="/terms">terms</a> and acknowledge the
-        <a routerLink="/privacy">privacy policy</a>.
-      </p>
       <button class="btn btn-primary btn-block" type="submit" [disabled]="state.busy()">
         {{ state.busy() ? 'Creating account…' : 'Sign up' }}
       </button>

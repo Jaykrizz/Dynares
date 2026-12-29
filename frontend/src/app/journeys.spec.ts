@@ -289,11 +289,23 @@ describe('User journeys', () => {
     await settle();
     expect(root().querySelector('.doc')?.getAttribute('data-template')).toBe('modern');
 
+    const font = root().querySelector<HTMLSelectElement>('#p-font')!;
+    font.value = 'lora';
+    font.dispatchEvent(new Event('change'));
+    await settle();
+    root().querySelector<HTMLButtonElement>('.preview-pane [aria-label="Larger text"]')!.click();
+    await settle();
+    expect(root().querySelector<HTMLSelectElement>('#d-font')!.value).toBe('lora');
+    expect(root().querySelector<HTMLElement>('.doc')!.style.getPropertyValue('--r-font')).toContain(
+      'Lora',
+    );
+
     await click('Download PDF');
     await click('Download DOCX');
     expect(downloads).toEqual(['resume.pdf', 'resume.docx']);
     expect(api.resumes[0].content.contact.fullName).toBe('Pat Lee');
     expect(api.resumes[0].templateKey).toBe('modern');
+    expect(api.resumes[0].content.style).toMatchObject({ font: 'lora', fontSize: 10.5 });
   });
 
   it('shows resume text as plain text', async () => {
@@ -354,12 +366,5 @@ describe('User journeys', () => {
     expect(api.deleted).toBe(true);
     expect(url()).toBe('/');
     expect(sessionStorage.getItem('dynares.ai.u1')).toBeNull();
-  });
-
-  it('marks the privacy policy and terms as drafts for legal review', async () => {
-    for (const path of ['/privacy', '/terms']) {
-      await go(path);
-      expect(root().textContent).toContain('Draft for legal review');
-    }
   });
 });

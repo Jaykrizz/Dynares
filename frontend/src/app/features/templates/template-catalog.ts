@@ -44,11 +44,20 @@ export interface ResumeTemplate {
   limits: TemplateLimits;
 }
 
+export interface TemplateFont {
+  label: string;
+  category: string;
+  file: string;
+  documentFont: string;
+  embedInDocx: boolean;
+  css: string;
+}
+
 export interface TemplateCatalog {
   version: number;
   defaultTemplate: string;
   pageSizes: Record<string, { label: string; widthMm: number; heightMm: number }>;
-  fonts: Record<string, { label: string; documentFont: string; css: string }>;
+  fonts: Record<string, TemplateFont>;
   accentColors: string[];
   textColor: string;
   mutedColor: string;

@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ResumeEditorStore } from '../editor/resume-editor.store';
 import { move } from '../resumes/resume.model';
+import { FontControls } from './font-controls';
 import {
   adaptStyle,
   CATALOG,
@@ -16,7 +17,7 @@ type NumericKey = 'fontSize' | 'lineHeight' | 'sectionSpacing' | 'marginMm';
 @Component({
   selector: 'app-design-panel',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, FontControls],
   templateUrl: './design-panel.html',
   styleUrl: './design-panel.scss',
 })
@@ -32,7 +33,6 @@ export class DesignPanel {
   });
 
   protected readonly sliders: { key: NumericKey; label: string; step: number; unit: string }[] = [
-    { key: 'fontSize', label: 'Text size', step: 0.5, unit: ' pt' },
     { key: 'lineHeight', label: 'Line spacing', step: 0.05, unit: '' },
     { key: 'sectionSpacing', label: 'Section spacing', step: 1, unit: ' pt' },
     { key: 'marginMm', label: 'Margins', step: 1, unit: ' mm' },

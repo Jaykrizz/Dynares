@@ -5,6 +5,8 @@
   <button class="btn btn-sm" type="button" (click)="reset()">Reset style</button>
 </div>
 
+<app-font-controls />
+
 <fieldset class="group">
   <legend>Template</legend>
   <div class="templates">
@@ -34,14 +36,6 @@
 </fieldset>
 
 <div class="fields">
-  <div class="field">
-    <label for="d-font">Font</label>
-    <select id="d-font" class="input" [ngModel]="s.font" (ngModelChange)="set('font', $event)">
-      @for (font of t.limits.fonts; track font) {
-        <option [value]="font">{{ catalog.fonts[font].label }}</option>
-      }
-    </select>
-  </div>
   <div class="field">
     <label for="d-size">Page size</label>
     <select

@@ -11,6 +11,7 @@ import { AiAssistantStore } from '../ai/ai-assistant.store';
 import { AiPanel } from '../ai/ai-panel';
 import { LIMITS, move, newCustomSection, ResumeSection } from '../resumes/resume.model';
 import { DesignPanel } from '../templates/design-panel';
+import { FontControls } from '../templates/font-controls';
 import { ResumePreview } from '../templates/resume-preview';
 import { ContactEditor } from './contact-editor';
 import { DownloadButtons } from './download-buttons';
@@ -28,6 +29,7 @@ import { SectionEditor } from './section-editor';
     ContactEditor,
     SectionEditor,
     DesignPanel,
+    FontControls,
     ResumePreview,
     DownloadButtons,
     AiPanel,

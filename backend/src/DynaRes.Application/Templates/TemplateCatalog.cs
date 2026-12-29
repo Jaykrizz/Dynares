@@ -15,7 +15,7 @@ public sealed record TemplateCatalogData(
 
 public sealed record PageSize(string Label, double WidthMm, double HeightMm);
 
-public sealed record TemplateFont(string Label, string DocumentFont, string Css);
+public sealed record TemplateFont(string Label, string Category, string File, string DocumentFont, bool EmbedInDocx, string Css);
 
 public sealed record ResumeTemplate(
     string Key,

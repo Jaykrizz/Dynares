@@ -24,8 +24,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Exports/Fonts/*.ttf" LogicalName="DynaRes.Fonts.%(Filename)%(Extension)" />
-    <None Include="Exports/Fonts/*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../../../shared/fonts/*.ttf" LogicalName="DynaRes.Fonts.%(Filename)%(Extension)" />
+    <None Include="../../../shared/fonts/*.txt" Link="Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,6 @@
 # Privacy procedures
 
-The public privacy policy (`/privacy`) and terms (`/terms`) are **drafts for legal review**. Fill in the bracketed items and have counsel approve them before launch.
+DynaRes is an educational app. It has no privacy policy or terms pages.
 
 ## What is stored
 

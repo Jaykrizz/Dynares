@@ -23,17 +23,67 @@ public sealed class DocxExporter : IResumeExporter
             var writer = new Writer(document, main);
             main.AddNewPart<StyleDefinitionsPart>().Styles = writer.Styles();
             main.AddNewPart<NumberingDefinitionsPart>().Numbering = writer.Numbering();
-            main.AddNewPart<DocumentSettingsPart>().Settings = new Settings(
-                new Compatibility(new CompatibilitySetting
-                {
-                    Name = CompatSettingNameValues.CompatibilityMode,
-                    Uri = "http://schemas.microsoft.com/office/word",
-                    Val = "15",
-                }));
+            var settings = new Settings();
+            EmbedFont(main, settings, document.Style.Font);
+            settings.Append(new Compatibility(new CompatibilitySetting
+            {
+                Name = CompatSettingNameValues.CompatibilityMode,
+                Uri = "http://schemas.microsoft.com/office/word",
+                Val = "15",
+            }));
+            main.AddNewPart<DocumentSettingsPart>().Settings = settings;
             main.Document = new Document(writer.Body());
         }
 
         return stream.ToArray();
+    }
+
+    /// <summary>Records the font and, for fonts most computers lack, embeds it so Word shows the chosen style.</summary>
+    private static void EmbedFont(MainDocumentPart main, Settings settings, string fontKey)
+    {
+        var font = TemplateCatalog.Data.Fonts[fontKey];
+        var table = main.AddNewPart<FontTablePart>();
+        var entry = new Font(
+            new FontFamily
+            {
+                Val = font.Category switch
+                {
+                    "Serif" => FontFamilyValues.Roman,
+                    "Monospace" => FontFamilyValues.Modern,
+                    _ => FontFamilyValues.Swiss,
+                },
+            },
+            new Pitch { Val = font.Category == "Monospace" ? FontPitchValues.Fixed : FontPitchValues.Variable })
+        {
+            Name = font.DocumentFont,
+        };
+
+        if (font.EmbedInDocx)
+        {
+            var (regularId, regularKey) = AddFontPart(table, ResumeFonts.Bytes(fontKey, false));
+            var (boldId, boldKey) = AddFontPart(table, ResumeFonts.Bytes(fontKey, true));
+            entry.Append(new EmbedRegularFont { Id = regularId, FontKey = regularKey }, new EmbedBoldFont { Id = boldId, FontKey = boldKey });
+            settings.Append(new EmbedTrueTypeFonts());
+        }
+
+        table.Fonts = new Fonts(entry);
+    }
+
+    private static (string Id, string Key) AddFontPart(FontTablePart table, byte[] data)
+    {
+        var guid = Guid.NewGuid().ToString("D").ToUpperInvariant();
+        // Word obfuscates the first 32 bytes with the GUID's bytes in reverse order.
+        var key = Convert.FromHexString(guid.Replace("-", "", StringComparison.Ordinal));
+        Array.Reverse(key);
+        for (var i = 0; i < 32; i++)
+        {
+            data[i] ^= key[i % 16];
+        }
+
+        var part = table.AddFontPart(FontPartType.FontOdttf);
+        using var stream = new MemoryStream(data);
+        part.FeedData(stream);
+        return (table.GetIdOfPart(part), $"{{{guid}}}");
     }
 
     private sealed class Writer(ResumeDocument doc, MainDocumentPart main)

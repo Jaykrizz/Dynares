@@ -6,10 +6,20 @@
     "letter": { "label": "US Letter", "widthMm": 215.9, "heightMm": 279.4 }
   },
   "fonts": {
-    "sans": { "label": "Sans serif (Arial)", "documentFont": "Arial", "css": "Arial, 'Liberation Sans', Helvetica, sans-serif" },
-    "modern": { "label": "Modern (Inter)", "documentFont": "Calibri", "css": "'Inter Variable', Inter, Calibri, Carlito, sans-serif" },
-    "serif": { "label": "Serif (Georgia)", "documentFont": "Georgia", "css": "Georgia, 'DejaVu Serif', 'Times New Roman', serif" },
-    "classic-serif": { "label": "Classic serif (Times New Roman)", "documentFont": "Times New Roman", "css": "'Times New Roman', 'Liberation Serif', Times, serif" }
+    "sans": { "label": "Arial", "category": "Sans serif", "file": "LiberationSans", "documentFont": "Arial", "embedInDocx": false, "css": "'DynaRes LiberationSans', sans-serif" },
+    "modern": { "label": "Inter", "category": "Sans serif", "file": "Inter", "documentFont": "Inter", "embedInDocx": true, "css": "'DynaRes Inter', sans-serif" },
+    "carlito": { "label": "Carlito", "category": "Sans serif", "file": "Carlito", "documentFont": "Carlito", "embedInDocx": true, "css": "'DynaRes Carlito', sans-serif" },
+    "roboto": { "label": "Roboto", "category": "Sans serif", "file": "Roboto", "documentFont": "Roboto", "embedInDocx": true, "css": "'DynaRes Roboto', sans-serif" },
+    "open-sans": { "label": "Open Sans", "category": "Sans serif", "file": "OpenSans", "documentFont": "Open Sans", "embedInDocx": true, "css": "'DynaRes OpenSans', sans-serif" },
+    "lato": { "label": "Lato", "category": "Sans serif", "file": "Lato", "documentFont": "Lato", "embedInDocx": true, "css": "'DynaRes Lato', sans-serif" },
+    "montserrat": { "label": "Montserrat", "category": "Sans serif", "file": "Montserrat", "documentFont": "Montserrat", "embedInDocx": true, "css": "'DynaRes Montserrat', sans-serif" },
+    "classic-serif": { "label": "Times New Roman", "category": "Serif", "file": "LiberationSerif", "documentFont": "Times New Roman", "embedInDocx": false, "css": "'DynaRes LiberationSerif', serif" },
+    "serif": { "label": "Noto Serif", "category": "Serif", "file": "NotoSerif", "documentFont": "Noto Serif", "embedInDocx": true, "css": "'DynaRes NotoSerif', serif" },
+    "caladea": { "label": "Caladea", "category": "Serif", "file": "Caladea", "documentFont": "Caladea", "embedInDocx": true, "css": "'DynaRes Caladea', serif" },
+    "lora": { "label": "Lora", "category": "Serif", "file": "Lora", "documentFont": "Lora", "embedInDocx": true, "css": "'DynaRes Lora', serif" },
+    "merriweather": { "label": "Merriweather", "category": "Serif", "file": "Merriweather", "documentFont": "Merriweather", "embedInDocx": true, "css": "'DynaRes Merriweather', serif" },
+    "eb-garamond": { "label": "EB Garamond", "category": "Serif", "file": "EBGaramond", "documentFont": "EB Garamond", "embedInDocx": true, "css": "'DynaRes EBGaramond', serif" },
+    "mono": { "label": "Courier New", "category": "Monospace", "file": "LiberationMono", "documentFont": "Courier New", "embedInDocx": false, "css": "'DynaRes LiberationMono', monospace" }
   },
   "accentColors": ["#111827", "#1D4ED8", "#0F766E", "#7C2D12", "#6D28D9", "#BE123C", "#374151"],
   "textColor": "#111827",
@@ -42,8 +52,8 @@
         "pageSize": "a4"
       },
       "limits": {
-        "fonts": ["classic-serif", "serif", "sans"],
-        "fontSize": [9.5, 12],
+        "fonts": ["sans", "modern", "carlito", "roboto", "open-sans", "lato", "montserrat", "classic-serif", "serif", "caladea", "lora", "merriweather", "eb-garamond", "mono"],
+        "fontSize": [8, 16],
         "lineHeight": [1.1, 1.5],
         "sectionSpacing": [6, 18],
         "marginMm": [12, 25]
@@ -76,8 +86,8 @@
         "pageSize": "a4"
       },
       "limits": {
-        "fonts": ["modern", "sans", "serif"],
-        "fontSize": [9, 12],
+        "fonts": ["sans", "modern", "carlito", "roboto", "open-sans", "lato", "montserrat", "classic-serif", "serif", "caladea", "lora", "merriweather", "eb-garamond", "mono"],
+        "fontSize": [8, 16],
         "lineHeight": [1.2, 1.6],
         "sectionSpacing": [8, 22],
         "marginMm": [12, 28]
@@ -110,8 +120,8 @@
         "pageSize": "a4"
       },
       "limits": {
-        "fonts": ["sans", "modern", "classic-serif"],
-        "fontSize": [8.5, 11],
+        "fonts": ["sans", "modern", "carlito", "roboto", "open-sans", "lato", "montserrat", "classic-serif", "serif", "caladea", "lora", "merriweather", "eb-garamond", "mono"],
+        "fontSize": [8, 16],
         "lineHeight": [1.1, 1.4],
         "sectionSpacing": [4, 14],
         "marginMm": [10, 20]

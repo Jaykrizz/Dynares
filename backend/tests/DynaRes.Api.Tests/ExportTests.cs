@@ -20,14 +20,6 @@ namespace DynaRes.Api.Tests;
 [Collection(nameof(DatabaseCollection))]
 public sealed class ExportTests(AuthApiFactory factory)
 {
-    private static readonly Dictionary<string, string> PdfFontNames = new()
-    {
-        ["sans"] = "LiberationSans",
-        ["modern"] = "Inter",
-        ["serif"] = "NotoSerif",
-        ["classic-serif"] = "LiberationSerif",
-    };
-
     public static TheoryData<string> Templates() => new(TemplateCatalog.Data.Templates.Select(t => t.Key));
 
     private static ResumeContent Sample()
@@ -208,17 +200,51 @@ public sealed class ExportTests(AuthApiFactory factory)
         }
     }
 
-    [Fact]
-    public void Every_font_is_embedded_in_the_pdf()
+    public static TheoryData<string> Fonts() => new(TemplateCatalog.Data.Fonts.Keys);
+
+    [Theory]
+    [MemberData(nameof(Fonts))]
+    public void Every_font_and_size_is_used_in_pdf_and_docx(string font)
     {
+        var info = TemplateCatalog.Data.Fonts[font];
         foreach (var template in TemplateCatalog.Data.Templates)
         {
-            foreach (var font in template.Limits.Fonts)
+            Assert.Contains(font, template.Limits.Fonts);
+            foreach (var size in template.Limits.FontSize)
             {
-                var content = Sample() with { Style = new ResumeStyle { Font = font } };
-                using var pdf = PdfDocument.Open(new PdfExporter().Export(ResumeDocumentBuilder.Build(content, template.Key), "T"));
-                var names = pdf.GetPage(1).Letters.Select(l => l.FontName ?? "").Distinct().ToList();
-                Assert.All(names, n => Assert.Contains(PdfFontNames[font], n));
+                var content = Sample() with { Style = new ResumeStyle { Font = font, FontSize = size } };
+                var doc = ResumeDocumentBuilder.Build(content, template.Key);
+                Assert.Equal(font, doc.Style.Font);
+                Assert.Equal(size, doc.Style.FontSize);
+
+                using var pdf = PdfDocument.Open(new PdfExporter().Export(doc, "T"));
+                var letters = pdf.GetPage(1).Letters;
+                Assert.All(letters.Select(l => l.FontName ?? "").Distinct(), n => Assert.Contains(info.File, n));
+                Assert.Contains(letters, l => Math.Abs(l.PointSize - size) < 0.01);
+                AssertContainsAll(doc, PdfText(pdf));
+                AssertInsideMargins(pdf, doc);
+
+                var bytes = new DocxExporter().Export(doc, "T");
+                AssertContainsAll(doc, ValidateDocx(bytes));
+                using var package = WordprocessingDocument.Open(new MemoryStream(bytes), false);
+                var main = package.MainDocumentPart!;
+                var styles = main.StyleDefinitionsPart!.Styles!;
+                Assert.Equal(info.DocumentFont, styles.Descendants<RunFonts>().First().Ascii!.Value);
+                Assert.Equal(((int)Math.Round(size * 2)).ToString(), styles.Descendants<FontSize>().First().Val!.Value);
+
+                var table = main.FontTablePart!;
+                var entry = table.Fonts!.Elements<Font>().Single();
+                Assert.Equal(info.DocumentFont, entry.Name!.Value);
+                Assert.Equal(info.EmbedInDocx ? 2 : 0, table.FontParts.Count());
+                if (info.EmbedInDocx)
+                {
+                    var embed = entry.GetFirstChild<EmbedRegularFont>()!;
+                    using var stream = table.GetPartById(embed.Id!.Value!).GetStream();
+                    var head = new byte[4];
+                    stream.ReadExactly(head);
+                    var key = Convert.FromHexString(embed.FontKey!.Value!.Trim('{', '}').Replace("-", "", StringComparison.Ordinal)).Reverse().ToArray();
+                    Assert.Equal(new byte[] { 0, 1, 0, 0 }, head.Select((b, i) => (byte)(b ^ key[i])).ToArray());
+                }
             }
         }
     }

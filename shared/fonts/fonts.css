@@ -1,0 +1,197 @@
+/* The same font files the PDF and DOCX exports embed. */
+@font-face {
+  font-family: 'DynaRes LiberationSans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./LiberationSans-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes LiberationSans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./LiberationSans-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./Inter-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./Inter-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Carlito';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./Carlito-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Carlito';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./Carlito-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Roboto';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./Roboto-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Roboto';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./Roboto-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes OpenSans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./OpenSans-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes OpenSans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./OpenSans-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Lato';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./Lato-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./Lato-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Montserrat';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./Montserrat-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Montserrat';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./Montserrat-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes LiberationSerif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./LiberationSerif-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes LiberationSerif';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./LiberationSerif-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes NotoSerif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./NotoSerif-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes NotoSerif';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./NotoSerif-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Caladea';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./Caladea-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Caladea';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./Caladea-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./Lora-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./Lora-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Merriweather';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./Merriweather-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes Merriweather';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./Merriweather-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes EBGaramond';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./EBGaramond-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes EBGaramond';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./EBGaramond-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes LiberationMono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./LiberationMono-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DynaRes LiberationMono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./LiberationMono-Bold.ttf') format('truetype');
+}

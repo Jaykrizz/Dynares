@@ -19,6 +19,7 @@ frontend/
   src/app/features          Feature areas (standalone components)
   src/environments          Development, staging, and production settings
 shared/templates            Template definitions used by the preview and exports
+shared/fonts                Resume fonts used by the preview, PDF, and DOCX
 docs/                       Security, privacy, and recovery procedures
 scripts/                    Database backup, restore, and secret checks
 docker-compose.yml          Local MySQL
@@ -116,6 +117,8 @@ In the web app, `/dashboard` lists resumes and `/resumes/{id}` opens the editor.
 
 `shared/templates/templates.json` defines the Classic, Modern, and Compact templates and the safe range for each style setting. The API serves them at `GET /api/templates` and rejects styles outside those ranges.
 
+Every template offers all 14 fonts at sizes from 8 to 16 pt. The font controls sit above the live preview and at the top of the Design panel.
+
 A resume is turned into an ordered list of layout blocks before it is drawn. The backend (`ResumeDocumentBuilder`) and the preview (`buildDocument`) produce the same blocks, and both are tested against `shared/templates/fixtures`.
 
 ## Exports
@@ -124,7 +127,7 @@ The editor's Download PDF and Download DOCX buttons save pending changes, then d
 
 - DOCX files are built with the Open XML SDK (`DocumentFormat.OpenXml`, MIT).
 - PDF files are drawn with SkiaSharp (MIT).
-- PDFs embed bundled fonts (Liberation Sans and Serif, Inter, Noto Sans and Serif) under the SIL Open Font License 1.1. Their licenses are in `backend/src/DynaRes.Infrastructure/Exports/Fonts`.
+- The preview and PDFs use the bundled fonts in `shared/fonts`, licensed under the SIL Open Font License 1.1. DOCX files embed the same fonts, except for Arial, Times New Roman, and Courier New, which most computers already have.
 
 ## AI help
 
@@ -166,8 +169,6 @@ Angular environment files are sent to the browser, so keep secrets out of them. 
 - [Security review](docs/security.md)
 - [Privacy procedures](docs/privacy.md)
 - [Backup and recovery](docs/backup-and-recovery.md)
-
-The privacy policy and terms pages are drafts for legal review.
 
 ## Tests
 

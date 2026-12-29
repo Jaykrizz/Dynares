@@ -22,9 +22,22 @@ describe('Templates', () => {
   it('keeps styles inside template limits', () => {
     const compact = findTemplate('compact');
     expect(resolveStyle(compact, { fontSize: 99 }).fontSize).toBe(compact.limits.fontSize[1]);
-    expect(adaptStyle(compact, { marginMm: 28, font: 'serif' })).toEqual({
+    expect(adaptStyle(compact, { marginMm: 28, font: 'unknown' })).toEqual({
       marginMm: compact.limits.marginMm[1],
       font: compact.defaults.font,
+    });
+  });
+
+  it('offers every font and a wide range of sizes in every template', () => {
+    const fonts = Object.keys(CATALOG.fonts);
+    expect(fonts.length).toBeGreaterThanOrEqual(10);
+    for (const template of CATALOG.templates) {
+      expect(template.limits.fonts).toEqual(fonts);
+      expect(template.limits.fontSize).toEqual([8, 16]);
+    }
+    expect(adaptStyle(findTemplate('compact'), { font: 'lora', fontSize: 14 })).toEqual({
+      font: 'lora',
+      fontSize: 14,
     });
   });
 

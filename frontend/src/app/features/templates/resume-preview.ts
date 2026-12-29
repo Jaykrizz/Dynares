@@ -5,6 +5,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
@@ -80,7 +81,25 @@ export class ResumePreview {
     };
   });
 
+  private readonly fontFamily = computed(
+    () => `'DynaRes ${CATALOG.fonts[this.doc().style.font].file}'`,
+  );
+
   constructor() {
+    // Measure again once a newly chosen font has loaded.
+    effect(() => {
+      const family = this.fontFamily();
+      if (!document.fonts?.load) {
+        return;
+      }
+      void Promise.all([
+        document.fonts.load(`400 16px ${family}`),
+        document.fonts.load(`700 16px ${family}`),
+      ])
+        .then(() => this.fontsReady.update((n) => n + 1))
+        .catch(() => undefined);
+    });
+
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const observer = new ResizeObserver(([entry]) => this.available.set(entry.contentRect.width));

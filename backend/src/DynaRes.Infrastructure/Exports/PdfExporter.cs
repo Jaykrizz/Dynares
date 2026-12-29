@@ -535,7 +535,7 @@ public sealed class PdfExporter : IResumeExporter
         private Span S(string text, bool bold = false, SKColor? color = null, float? size = null) =>
             new(text, Font(bold, size ?? _em), color ?? _text, bold);
 
-        private SKFont Font(bool bold, float size) => Font(PdfFonts.Get(_style.Font, bold), size);
+        private SKFont Font(bool bold, float size) => Font(ResumeFonts.Get(_style.Font, bold), size);
 
         private SKFont Font(SKTypeface typeface, float size)
         {
@@ -570,7 +570,7 @@ public sealed class PdfExporter : IResumeExporter
                 return pieces;
             }
 
-            var fallback = Font(PdfFonts.Fallback(span.Bold), primary.Size);
+            var fallback = Font(ResumeFonts.Fallback(span.Bold), primary.Size);
             var buffer = new StringBuilder();
             SKFont? current = null;
             foreach (var rune in text.EnumerateRunes())

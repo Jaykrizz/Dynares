@@ -215,8 +215,8 @@
 .preview-pane {
   position: sticky;
   top: 72px;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
   height: calc(100vh - 88px);
   min-width: 0;
@@ -236,6 +236,8 @@
 }
 
 .preview-scroll {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   padding: var(--space-3);
   border: 1px solid var(--border);
@@ -246,6 +248,13 @@
 .view-toggle {
   display: none;
   gap: var(--space-2);
+}
+
+@media (min-width: 1201px) {
+  // The Design panel already shows these controls.
+  .preview-pane app-font-controls.in-design {
+    display: none;
+  }
 }
 
 @media (max-width: 1200px) {
