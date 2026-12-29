@@ -6,7 +6,8 @@ using DynaRes.Application.Accounts;
 
 namespace DynaRes.Api.Tests;
 
-public sealed class AuthTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
+[Collection(nameof(DatabaseCollection))]
+public sealed class AuthTests(AuthApiFactory factory)
 {
     private const string Password = "Str0ngPassw0rd";
     private readonly HttpClient _client = factory.CreateApiClient();

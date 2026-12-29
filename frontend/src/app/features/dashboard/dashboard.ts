@@ -48,7 +48,10 @@ export class Dashboard {
 
   constructor() {
     void this.state.run(async () => {
-      this.resumes.set(await firstValueFrom(this.http.get<ResumeSummary[]>(apiUrl('/resumes'))));
+      const page = await firstValueFrom(
+        this.http.get<{ items: ResumeSummary[] }>(apiUrl('/resumes')),
+      );
+      this.resumes.set(page.items);
     });
   }
 }

@@ -66,7 +66,7 @@ The API listens on http://localhost:5080.
 | `/api/system/status` | Environment and database migration status |
 | `/api/auth/*` | Sign up, verify email, log in, refresh, log out, reset password |
 | `/api/account` | Profile and account deletion (signed in) |
-| `/api/resumes` | Placeholder for private resume data (signed in) |
+| `/api/resumes` | Create, list, read, update, rename, duplicate, and delete resumes (signed in) |
 | `/swagger` | Swagger UI |
 | `/openapi/v1.json` | OpenAPI document |
 
@@ -89,6 +89,22 @@ Users sign up, verify their email, and then log in. Every controller endpoint ne
 - Cookie-based endpoints require the `X-DynaRes-Client: web` header.
 - In development, emails are saved as text files in `backend/src/DynaRes.Api/.mail`. Open the newest file to find the verification or reset link.
 - Development makes a temporary signing key when `Auth:SigningKey` is empty.
+
+## Resumes
+
+Each resume belongs to one user. Its sections and entries are stored as a versioned JSON document in MySQL.
+
+| Request | Purpose |
+| --- | --- |
+| `GET /api/resumes?page=1&pageSize=20&search=` | List your resumes, newest first |
+| `POST /api/resumes` | Create a resume; only `title` is required |
+| `GET /api/resumes/{id}` | Read a resume |
+| `PUT /api/resumes/{id}` | Replace title, template, and content |
+| `PATCH /api/resumes/{id}/title` | Rename |
+| `POST /api/resumes/{id}/duplicate` | Copy |
+| `DELETE /api/resumes/{id}?version=` | Delete |
+
+Update, rename, and delete need the `version` you last read. A stale version returns `409 Conflict`. Another user's resume returns `404 Not Found`.
 
 ## Environments
 
@@ -119,6 +135,6 @@ cd backend && dotnet test
 cd frontend && npx ng test --watch=false
 ```
 
-The authentication tests use an in-memory SQLite database. To run them on MySQL, set `DYNARES_TEST_MYSQL` to a connection string for a throwaway database; the tests recreate it.
+The API tests use an in-memory SQLite database. To run them on MySQL, set `DYNARES_TEST_MYSQL` to a connection string for a throwaway database; the tests recreate it.
 
 CI runs both on pull requests and on pushes to `main`.

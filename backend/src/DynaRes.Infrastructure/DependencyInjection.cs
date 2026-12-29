@@ -1,5 +1,6 @@
 using DynaRes.Application.Abstractions;
 using DynaRes.Application.Accounts;
+using DynaRes.Application.Resumes;
 using DynaRes.Infrastructure.Email;
 using DynaRes.Infrastructure.Identity;
 using DynaRes.Infrastructure.Persistence;
@@ -27,6 +28,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IDatabaseStatus, DatabaseStatusReader>();
+        services.AddScoped<IResumeRepository, ResumeRepository>();
         services.AddSingleton(TimeProvider.System);
 
         services.AddDataProtection()
