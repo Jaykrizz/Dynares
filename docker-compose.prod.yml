@@ -1,0 +1,146 @@
+# Production stack: UI (Nginx), API, and MySQL, plus a one-shot migration job.
+# See docs/docker.md.
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+name: dynares-prod
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "5"
+
+x-backend-image: &backend-image
+  image: ${COMPOSE_PROJECT_NAME}-backend:${DYNARES_TAG:-latest}
+  build:
+    context: .
+    dockerfile: docker/backend/Dockerfile
+
+services:
+  mysql:
+    <<: *hardening
+    image: mysql:8.4
+    user: "999:999"
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env.prod}
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-dynares}
+      MYSQL_USER: ${MYSQL_USER:-dynares}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.prod}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    tmpfs:
+      - /tmp
+    networks:
+      - db
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  migrate:
+    <<: [*hardening, *backend-image]
+    command: ["--migrate"]
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: ${ConnectionStrings__Default:?Set ConnectionStrings__Default in .env.prod}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - db
+
+  backend:
+    <<: [*hardening, *backend-image]
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: ${ConnectionStrings__Default:?Set ConnectionStrings__Default in .env.prod}
+      Auth__SigningKey: ${Auth__SigningKey:?Set Auth__SigningKey in .env.prod}
+      Auth__FrontendBaseUrl: ${Auth__FrontendBaseUrl:?Set Auth__FrontendBaseUrl in .env.prod}
+      Email__Provider: Smtp
+      Email__From: ${Email__From:?Set Email__From in .env.prod}
+      Email__Smtp__Host: ${Email__Smtp__Host:?Set Email__Smtp__Host in .env.prod}
+      Email__Smtp__Port: ${Email__Smtp__Port:-587}
+      Email__Smtp__EnableSsl: ${Email__Smtp__EnableSsl:-true}
+      Email__Smtp__UserName: ${Email__Smtp__UserName:-}
+      Email__Smtp__Password: ${Email__Smtp__Password:-}
+      # The UI container's fixed address on the app network.
+      Proxy__KnownProxies__0: ${DYNARES_NET_PREFIX:-10.89.0}.10
+    depends_on:
+      mysql:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - app
+      - db
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          && printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          && head -n 1 <&3 | grep -q ' 200 '
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  ui:
+    <<: *hardening
+    image: ${COMPOSE_PROJECT_NAME}-ui:${DYNARES_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/ui/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
+    environment:
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-127.0.0.1}
+    ports:
+      - "${UI_BIND_ADDRESS:-127.0.0.1}:${UI_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      app:
+        ipv4_address: ${DYNARES_NET_PREFIX:-10.89.0}.10
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  app:
+    ipam:
+      config:
+        - subnet: ${DYNARES_NET_PREFIX:-10.89.0}.0/24
+          gateway: ${DYNARES_NET_PREFIX:-10.89.0}.1
+          # Keep dynamic addresses away from the UI's fixed address.
+          ip_range: ${DYNARES_NET_PREFIX:-10.89.0}.128/25
+  db:
+    internal: true
+
+volumes:
+  mysql-data:

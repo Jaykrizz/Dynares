@@ -10,9 +10,12 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
-var builder = WebApplication.CreateBuilder(args);
+// "--migrate" applies pending database migrations and exits. The Docker migrate service uses it.
+var migrateOnly = args.Contains("--migrate");
+var builder = WebApplication.CreateBuilder(migrateOnly ? args.Where(a => a != "--migrate").ToArray() : args);
 var config = builder.Configuration;
 
 if (!builder.Environment.IsDevelopment())
@@ -95,6 +98,15 @@ var app = builder.Build();
 
 // Fail fast at startup when required settings are missing.
 DynaRes.Infrastructure.DependencyInjection.GetConnectionString(app.Configuration);
+
+if (migrateOnly)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    app.Logger.LogInformation("Database migrations are up to date.");
+    return;
+}
+
 app.ValidateAuthConfiguration();
 CorsOrigins.Read(app.Configuration);
 

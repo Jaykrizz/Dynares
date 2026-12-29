@@ -485,6 +485,7 @@ $RECYCLE.BIN/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 *.local.json
 secrets.json
 

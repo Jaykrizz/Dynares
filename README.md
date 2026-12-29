@@ -23,6 +23,8 @@ shared/fonts                Resume fonts used by the preview, PDF, and DOCX
 docs/                       Security, privacy, and recovery procedures
 scripts/                    Database backup, restore, and secret checks
 docker-compose.yml          Local MySQL
+docker-compose.prod.yml     Full production stack
+docker/                     Dockerfiles for the UI and API
 origin.ci.ts                CI build
 ```
 
@@ -163,6 +165,16 @@ Pick the API environment with `ASPNETCORE_ENVIRONMENT`. Outside development, sup
 - `Proxy__KnownProxies__0` (the reverse proxy's address, so rate limits see real clients)
 
 Angular environment files are sent to the browser, so keep secrets out of them. They assume the API shares the frontend's origin; set `apiBaseUrl` if it does not, and pass that origin to `scripts/add-csp.mjs`.
+
+## Docker
+
+To run the UI, API, and MySQL together in containers, copy `.env.prod.example` to `.env.prod`, fill it in, and run:
+
+```sh
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build --wait
+```
+
+Put an HTTPS proxy in front of the UI in production. See [Running with Docker](docs/docker.md).
 
 ## Security, privacy, and recovery
 
