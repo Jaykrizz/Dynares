@@ -1,17 +1,21 @@
 using System.ComponentModel.DataAnnotations;
 using DynaRes.Api.Auth;
+using DynaRes.Api.Security;
 using DynaRes.Application.Accounts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DynaRes.Api.Controllers;
 
 [ApiController]
 [AllowAnonymous]
 [Route("api/auth")]
+[RequestSizeLimit(16 * 1024)]
 public sealed class AuthController(IAuthService auth, RefreshCookie cookie) : ControllerBase
 {
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimits.Email)]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken ct)
     {
         var result = await auth.RegisterAsync(request.Email, request.Password, request.DisplayName, ct);
@@ -21,6 +25,7 @@ public sealed class AuthController(IAuthService auth, RefreshCookie cookie) : Co
     }
 
     [HttpPost("verify-email")]
+    [EnableRateLimiting(RateLimits.Auth)]
     public async Task<IActionResult> VerifyEmail(VerifyEmailRequest request, CancellationToken ct)
     {
         var result = await auth.ConfirmEmailAsync(request.UserId, request.Token, ct);
@@ -28,6 +33,7 @@ public sealed class AuthController(IAuthService auth, RefreshCookie cookie) : Co
     }
 
     [HttpPost("resend-verification")]
+    [EnableRateLimiting(RateLimits.Email)]
     public async Task<IActionResult> ResendVerification(EmailRequest request, CancellationToken ct)
     {
         await auth.ResendConfirmationAsync(request.Email, ct);
@@ -35,6 +41,7 @@ public sealed class AuthController(IAuthService auth, RefreshCookie cookie) : Co
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimits.Auth)]
     [RequireClientHeader]
     [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct)
@@ -79,6 +86,7 @@ public sealed class AuthController(IAuthService auth, RefreshCookie cookie) : Co
     }
 
     [HttpPost("forgot-password")]
+    [EnableRateLimiting(RateLimits.Email)]
     public async Task<IActionResult> ForgotPassword(EmailRequest request, CancellationToken ct)
     {
         await auth.ForgotPasswordAsync(request.Email, ct);
@@ -86,6 +94,7 @@ public sealed class AuthController(IAuthService auth, RefreshCookie cookie) : Co
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimits.Auth)]
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken ct)
     {
         var result = await auth.ResetPasswordAsync(request.UserId, request.Token, request.NewPassword, ct);

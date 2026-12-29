@@ -20,6 +20,7 @@ origin({
           'echo /tmp/dotnet >> "$ORIGIN_CI_PATH"',
         ].join("\n"),
         "dotnet restore DynaRes.slnx",
+        'out="$(dotnet list DynaRes.slnx package --vulnerable --include-transitive)" && echo "$out" && ! echo "$out" | grep -q "has the following vulnerable"',
         "dotnet build DynaRes.slnx --no-restore -c Release",
         "dotnet test DynaRes.slnx --no-build -c Release",
         {
@@ -37,6 +38,12 @@ origin({
         },
       ],
     },
+    scripts: {
+      name: "Secret and script checks",
+      inputs: ["**"],
+      timeout: "5m",
+      steps: ["bash scripts/check-secrets.sh", 'for f in scripts/db/*.sh; do bash -n "$f" || exit 1; done'],
+    },
     frontend: {
       name: "Frontend build and tests",
       inputs: ["frontend/**", "shared/**"],
@@ -45,6 +52,8 @@ origin({
       env: { NG_CLI_ANALYTICS: "false" },
       steps: [
         "npm ci",
+        "npm audit --audit-level=high",
+        "node scripts/check-security.mjs",
         "npm run build:staging",
         "npm run build",
         "npx ng test --watch=false",

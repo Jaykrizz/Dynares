@@ -54,5 +54,15 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
   },
+  {
+    path: 'privacy',
+    title: 'Privacy policy · DynaRes',
+    loadComponent: () => import('./features/legal/privacy').then((m) => m.Privacy),
+  },
+  {
+    path: 'terms',
+    title: 'Terms · DynaRes',
+    loadComponent: () => import('./features/legal/terms').then((m) => m.Terms),
+  },
   { path: '**', redirectTo: '' },
 ];

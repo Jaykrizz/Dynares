@@ -57,5 +57,6 @@ public interface IAccountService
 {
     Task<UserProfile?> GetProfileAsync(Guid userId, CancellationToken ct = default);
     Task<AuthResult<UserProfile>> UpdateProfileAsync(Guid userId, string displayName, CancellationToken ct = default);
+    Task<AuthResult> ConfirmPasswordAsync(Guid userId, string password, CancellationToken ct = default);
     Task<AuthResult> DeleteAccountAsync(Guid userId, string password, CancellationToken ct = default);
 }

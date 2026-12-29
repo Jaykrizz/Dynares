@@ -3,6 +3,7 @@ using DynaRes.Application.Abstractions;
 using DynaRes.Application.Accounts;
 using Microsoft.AspNetCore.Identity;
 using System.Buffers.Text;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace DynaRes.Infrastructure.Identity;
@@ -12,7 +13,8 @@ internal sealed class AuthService(
     TokenService tokens,
     IEmailSender email,
     IOptions<AuthOptions> options,
-    TimeProvider clock) : IAuthService, IAccountService
+    TimeProvider clock,
+    ILogger<AuthService> logger) : IAuthService, IAccountService
 {
     private readonly AuthOptions _options = options.Value;
 
@@ -62,6 +64,7 @@ internal sealed class AuthService(
             return Invalid(created);
         }
 
+        logger.LogInformation("Account registered for user {UserId}", user.Id);
         await SendConfirmationAsync(user, ct);
         return AuthResult.Ok;
     }
@@ -104,6 +107,7 @@ internal sealed class AuthService(
         if (!await users.CheckPasswordAsync(user, password))
         {
             await users.AccessFailedAsync(user);
+            logger.LogWarning("Failed sign-in for user {UserId}", user.Id);
             return AuthResult<AuthSession>.Fail(AuthError.InvalidCredentials, "The email or password is incorrect.");
         }
 
@@ -114,6 +118,7 @@ internal sealed class AuthService(
             return AuthResult<AuthSession>.Fail(AuthError.EmailNotConfirmed, "Please verify your email before logging in.");
         }
 
+        logger.LogInformation("User {UserId} signed in", user.Id);
         return AuthResult<AuthSession>.Ok(await CreateSessionAsync(user, Guid.CreateVersion7(), ct));
     }
 
@@ -129,6 +134,7 @@ internal sealed class AuthService(
         if (stored.RevokedAtUtc is not null)
         {
             // A token that was already used is being presented again, so end this sign-in.
+            logger.LogWarning("Refresh token reuse detected for user {UserId}", stored.UserId);
             await tokens.RevokeFamilyAsync(stored.FamilyId, ct);
             return invalid;
         }
@@ -197,6 +203,7 @@ internal sealed class AuthService(
         await users.ResetAccessFailedCountAsync(user);
         await users.SetLockoutEndDateAsync(user, null);
         await tokens.RevokeAllForUserAsync(user.Id, ct);
+        logger.LogInformation("Password reset for user {UserId}", user.Id);
         return AuthResult.Ok;
     }
 
@@ -224,6 +231,12 @@ internal sealed class AuthService(
             : AuthResult<UserProfile>.Fail(AuthError.InvalidRequest, [.. result.Errors.Select(e => e.Description)]);
     }
 
+    public async Task<AuthResult> ConfirmPasswordAsync(Guid userId, string password, CancellationToken ct = default)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        return user is null ? AuthResult.Fail(AuthError.NotFound, "Account not found.") : await ConfirmAsync(user, password);
+    }
+
     public async Task<AuthResult> DeleteAccountAsync(Guid userId, string password, CancellationToken ct = default)
     {
         var user = await users.FindByIdAsync(userId.ToString());
@@ -232,13 +245,39 @@ internal sealed class AuthService(
             return AuthResult.Fail(AuthError.NotFound, "Account not found.");
         }
 
+        var confirmed = await ConfirmAsync(user, password);
+        if (!confirmed.Succeeded)
+        {
+            return confirmed;
+        }
+
+        // Resumes and sessions are removed with the user by cascading deletes.
+        var result = await users.DeleteAsync(user);
+        if (!result.Succeeded)
+        {
+            return Invalid(result);
+        }
+
+        logger.LogInformation("Account deleted for user {UserId}", userId);
+        return AuthResult.Ok;
+    }
+
+    private async Task<AuthResult> ConfirmAsync(AppUser user, string password)
+    {
+        if (await users.IsLockedOutAsync(user))
+        {
+            return AuthResult.Fail(AuthError.LockedOut, "Too many failed attempts. Try again in a few minutes.");
+        }
+
         if (!await users.CheckPasswordAsync(user, password))
         {
+            await users.AccessFailedAsync(user);
+            logger.LogWarning("Failed password confirmation for user {UserId}", user.Id);
             return AuthResult.Fail(AuthError.InvalidRequest, "The password is incorrect.");
         }
 
-        var result = await users.DeleteAsync(user);
-        return result.Succeeded ? AuthResult.Ok : Invalid(result);
+        await users.ResetAccessFailedCountAsync(user);
+        return AuthResult.Ok;
     }
 
     private async Task<AuthSession> CreateSessionAsync(AppUser user, Guid familyId, CancellationToken ct)

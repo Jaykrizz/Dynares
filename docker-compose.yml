@@ -18,5 +18,27 @@ services:
       timeout: 5s
       retries: 20
 
+  # Daily database backups. Start with: docker compose --profile backup up -d
+  backup:
+    image: mysql:8.4
+    profiles: ["backup"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_NAME: ${MYSQL_DATABASE:-dynares}
+      DB_USER: ${MYSQL_USER:-dynares}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      BACKUP_DIR: /backups
+      RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    volumes:
+      - ./scripts/db:/scripts:ro
+      - ./backups:/backups
+    entrypoint: ["bash", "-c"]
+    command:
+      - while true; do bash /scripts/backup.sh || echo "Backup failed" >&2; sleep 86400; done
+
 volumes:
   mysql-data:

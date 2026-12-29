@@ -26,6 +26,12 @@ const cookieRequest = {
   headers: new HttpHeaders({ 'X-DynaRes-Client': 'web' }),
 };
 
+function clearDrafts(userId: string | undefined): void {
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith(`dynares.draft.${userId}.`))
+    .forEach((key) => localStorage.removeItem(key));
+}
+
 /** Keeps the access token in memory only. The refresh token stays in an HttpOnly cookie. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -97,12 +103,23 @@ export class AuthService {
     this.session.update((s) => (s ? { ...s, user } : s));
   }
 
+  async exportData(): Promise<Blob> {
+    return firstValueFrom(this.http.get(apiUrl('/account/export'), { responseType: 'blob' }));
+  }
+
+  async deleteAllResumes(password: string): Promise<number> {
+    const userId = this.user()?.id;
+    const result = await firstValueFrom(
+      this.http.delete<{ deleted: number }>(apiUrl('/account/resumes'), { body: { password } }),
+    );
+    clearDrafts(userId);
+    return result.deleted;
+  }
+
   async deleteAccount(password: string): Promise<void> {
     const userId = this.user()?.id;
     await firstValueFrom(this.http.delete(apiUrl('/account'), { body: { password } }));
-    Object.keys(localStorage)
-      .filter((key) => key.startsWith(`dynares.draft.${userId}.`))
-      .forEach((key) => localStorage.removeItem(key));
+    clearDrafts(userId);
     if (userId) {
       clearAllAiKeys(userId);
     }

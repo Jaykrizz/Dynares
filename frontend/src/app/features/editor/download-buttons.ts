@@ -60,10 +60,13 @@ export class DownloadButtons {
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
     } catch (error) {
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
       this.failed.emit(
-        error instanceof HttpErrorResponse && error.status === 404
+        status === 404
           ? 'This resume could not be found.'
-          : `The ${format.toUpperCase()} file could not be downloaded. Please try again.`,
+          : status === 429
+            ? 'Too many downloads at once. Please wait a minute and try again.'
+            : `The ${format.toUpperCase()} file could not be downloaded. Please try again.`,
       );
     } finally {
       this.busy.set(null);

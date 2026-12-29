@@ -50,6 +50,10 @@ public sealed partial class ResumeValidator
         {
             Add(path, $"Use at most {Resume.TitleMaxLength} characters.");
         }
+        else if (title.Any(char.IsControl))
+        {
+            Add(path, "Remove control characters.");
+        }
     }
 
     public void TemplateKey(string? key, string path = "templateKey")
@@ -322,6 +326,10 @@ public sealed partial class ResumeValidator
         else if (value.Length > max)
         {
             Add(p, $"Use at most {max} characters.");
+        }
+        else if (value.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t')))
+        {
+            Add(p, "Remove control characters.");
         }
     }
 

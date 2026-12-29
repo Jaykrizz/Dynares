@@ -33,6 +33,55 @@
 
   <app-ai-settings class="card" />
 
+  <div class="card stack" id="your-data">
+    <h2>Your data</h2>
+    <p class="muted">Download a copy of your profile and all your resumes as a JSON file.</p>
+    <app-form-errors [errors]="exportState.errors()" />
+    <div>
+      <button class="btn" type="button" [disabled]="exportState.busy()" (click)="exportData()">
+        {{ exportState.busy() ? 'Preparing…' : 'Download my data' }}
+      </button>
+    </div>
+
+    <h3>Delete all resumes</h3>
+    <p class="muted">This permanently removes every resume. Your account stays open.</p>
+    @if (deletedCount() !== null) {
+      <p class="alert alert-success" role="status">
+        Deleted {{ deletedCount() }} {{ deletedCount() === 1 ? 'resume' : 'resumes' }}.
+      </p>
+    }
+    @if (confirmingClear()) {
+      <form class="stack" [formGroup]="clearForm" (ngSubmit)="clearResumes()" novalidate>
+        <app-form-errors [errors]="clearState.errors()" />
+        <div class="field">
+          <label for="clear-password">Enter your password to delete all resumes</label>
+          <input
+            id="clear-password"
+            class="input"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          @if (clearForm.controls.password.invalid && clearForm.controls.password.touched) {
+            <span class="field-error">Enter your password.</span>
+          }
+        </div>
+        <div class="actions">
+          <button class="btn btn-danger" type="submit" [disabled]="clearState.busy()">
+            Yes, delete all resumes
+          </button>
+          <button class="btn" type="button" (click)="cancelClear()">Cancel</button>
+        </div>
+      </form>
+    } @else {
+      <div>
+        <button class="btn btn-danger" type="button" (click)="startClear()">
+          Delete all resumes
+        </button>
+      </div>
+    }
+  </div>
+
   <div class="card stack">
     <h2>Delete account</h2>
     <p class="muted">This permanently removes your account and everything in it.</p>

@@ -1,8 +1,10 @@
 using DynaRes.Api.Auth;
+using DynaRes.Api.Security;
 using DynaRes.Application.Exports;
 using DynaRes.Application.Resumes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DynaRes.Api.Controllers;
 
@@ -30,6 +32,7 @@ public sealed class ResumesController(ResumeService resumes, ResumeExportService
 
     /// <summary>Downloads the saved resume as a docx or pdf file.</summary>
     [HttpGet("{id:guid}/export/{format}")]
+    [EnableRateLimiting(RateLimits.Export)]
     [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, ResumeExportService.PdfContentType, ResumeExportService.DocxContentType)]
     public async Task<IActionResult> Export(Guid id, string format, CancellationToken ct)
     {

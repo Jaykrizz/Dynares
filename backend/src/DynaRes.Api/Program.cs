@@ -1,20 +1,59 @@
 using DynaRes.Api.Auth;
+using System.Net;
 using DynaRes.Api.Health;
+using DynaRes.Api.Security;
 using DynaRes.Application;
 using DynaRes.Infrastructure;
 using DynaRes.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Logging.ClearProviders();
+    builder.Logging.AddJsonConsole(o =>
+    {
+        o.IncludeScopes = true;
+        o.UseUtcTimestamp = true;
+    });
+}
+
+builder.WebHost.ConfigureKestrel(k =>
+{
+    k.AddServerHeader = false;
+    k.Limits.MaxRequestBodySize = 1024 * 1024;
+});
+
 // Every controller endpoint requires a signed-in user unless it is marked [AllowAnonymous].
 builder.Services.AddControllers(options =>
     options.Filters.Add(new AuthorizeFilter(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())));
-builder.Services.AddProblemDetails();
+builder.Services.Configure<JsonOptions>(o => o.AllowInputFormatterExceptionMessages = false);
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
+{
+    c.ProblemDetails.Extensions["traceId"] = SecurityMiddleware.TraceId(c.HttpContext);
+    c.ProblemDetails.Detail = c.ProblemDetails.Status >= 500 ? null : c.ProblemDetails.Detail;
+});
+builder.Services.AddExceptionHandler<SafeExceptionHandler>();
+builder.Services.AddDynaResRateLimits(config);
+
+var proxies = config.GetSection("Proxy:KnownProxies").Get<string[]>() ?? [];
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownProxies.Clear();
+    o.KnownIPNetworks.Clear();
+    foreach (var proxy in proxies)
+    {
+        o.KnownProxies.Add(IPAddress.Parse(proxy));
+    }
+});
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Title = "DynaRes API";
@@ -44,8 +83,12 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 {
-    var origins = config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-    policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders("Content-Disposition");
+    var origins = CorsOrigins.Read(config);
+    policy.WithOrigins(origins)
+        .WithHeaders("Authorization", "Content-Type", "Accept", RequireClientHeaderAttribute.HeaderName)
+        .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+        .AllowCredentials()
+        .WithExposedHeaders("Content-Disposition", "Retry-After");
 }));
 
 var app = builder.Build();
@@ -53,8 +96,17 @@ var app = builder.Build();
 // Fail fast at startup when required settings are missing.
 DynaRes.Infrastructure.DependencyInjection.GetConnectionString(app.Configuration);
 app.ValidateAuthConfiguration();
+CorsOrigins.Read(app.Configuration);
 
+if (proxies.Length > 0)
+{
+    app.UseForwardedHeaders();
+}
+
+app.UseSecurityHeaders();
+app.UseRequestLogging();
 app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Configuration.GetValue<bool>("ApiDocs:Enabled"))
 {
@@ -75,6 +127,7 @@ if (app.Environment.IsProduction())
 app.UseHttpsRedirection();
 app.UseCors();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 

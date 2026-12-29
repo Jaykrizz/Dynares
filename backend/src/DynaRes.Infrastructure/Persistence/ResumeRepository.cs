@@ -46,6 +46,11 @@ internal sealed class ResumeRepository(AppDbContext db) : IResumeRepository
         return (items, total);
     }
 
+    public async Task<IReadOnlyList<Resume>> ListAllAsync(Guid userId, CancellationToken ct) =>
+        await Owned(userId).AsNoTracking().OrderByDescending(r => r.UpdatedAtUtc).ThenByDescending(r => r.Id).ToListAsync(ct);
+
+    public Task<int> RemoveAllAsync(Guid userId, CancellationToken ct) => Owned(userId).ExecuteDeleteAsync(ct);
+
     public Task<int> CountAsync(Guid userId, CancellationToken ct) => Owned(userId).CountAsync(ct);
 
     public Task<Resume?> FindAsync(Guid userId, Guid id, CancellationToken ct) =>

@@ -493,3 +493,8 @@ node_modules/
 frontend/dist/
 frontend/.angular/
 .mail/
+
+# Database backups
+backups/
+*.sql.gz
+*.sql.gz.sha256

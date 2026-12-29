@@ -4,10 +4,10 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "build": "ng build && node scripts/add-csp.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "build:staging": "ng build --configuration staging",
+    "build:staging": "ng build --configuration staging && node scripts/add-csp.mjs",
     "build:development": "ng build --configuration development"
   },
   "private": true,

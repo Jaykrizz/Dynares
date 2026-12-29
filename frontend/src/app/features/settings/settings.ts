@@ -30,6 +30,12 @@ export class Settings {
     ],
   });
 
+  protected readonly exportState = new FormState();
+  protected readonly clearState = new FormState();
+  protected readonly confirmingClear = signal(false);
+  protected readonly deletedCount = signal<number | null>(null);
+  protected readonly clearForm = this.fb.group({ password: ['', Validators.required] });
+
   protected readonly deleteForm = this.fb.group({ password: ['', Validators.required] });
 
   protected async save(): Promise<void> {
@@ -48,6 +54,42 @@ export class Settings {
     this.confirmingDelete.set(false);
     this.deleteForm.reset();
     this.deleteState.errors.set([]);
+  }
+
+  protected async exportData(): Promise<void> {
+    await this.exportState.run(async () => {
+      const url = URL.createObjectURL(await this.auth.exportData());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'dynares-data.json';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    });
+  }
+
+  protected startClear(): void {
+    this.deletedCount.set(null);
+    this.confirmingClear.set(true);
+  }
+
+  protected cancelClear(): void {
+    this.confirmingClear.set(false);
+    this.clearForm.reset();
+    this.clearState.errors.set([]);
+  }
+
+  protected async clearResumes(): Promise<void> {
+    if (this.clearForm.invalid) {
+      this.clearForm.markAllAsTouched();
+      return;
+    }
+    await this.clearState.run(async () => {
+      const deleted = await this.auth.deleteAllResumes(this.clearForm.getRawValue().password);
+      this.deletedCount.set(deleted);
+      this.cancelClear();
+    });
   }
 
   protected async deleteAccount(): Promise<void> {

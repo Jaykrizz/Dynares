@@ -19,6 +19,8 @@ frontend/
   src/app/features          Feature areas (standalone components)
   src/environments          Development, staging, and production settings
 shared/templates            Template definitions used by the preview and exports
+docs/                       Security, privacy, and recovery procedures
+scripts/                    Database backup, restore, and secret checks
 docker-compose.yml          Local MySQL
 origin.ci.ts                CI build
 ```
@@ -155,8 +157,17 @@ Pick the API environment with `ASPNETCORE_ENVIRONMENT`. Outside development, sup
 - `Auth__RefreshCookie__SameSite` and `Auth__RefreshCookie__Domain` if the web app and API are on different sites
 - `Cors__AllowedOrigins__0` (the frontend origin, if it differs from the API origin)
 - `Database__ServerVersion` (defaults to `8.0.36`)
+- `Proxy__KnownProxies__0` (the reverse proxy's address, so rate limits see real clients)
 
-Angular environment files are sent to the browser, so keep secrets out of them. They assume the API shares the frontend's origin; set `apiBaseUrl` if it does not.
+Angular environment files are sent to the browser, so keep secrets out of them. They assume the API shares the frontend's origin; set `apiBaseUrl` if it does not, and pass that origin to `scripts/add-csp.mjs`.
+
+## Security, privacy, and recovery
+
+- [Security review](docs/security.md)
+- [Privacy procedures](docs/privacy.md)
+- [Backup and recovery](docs/backup-and-recovery.md)
+
+The privacy policy and terms pages are drafts for legal review.
 
 ## Tests
 
@@ -167,4 +178,4 @@ cd frontend && npx ng test --watch=false
 
 The API tests use an in-memory SQLite database. To run them on MySQL, set `DYNARES_TEST_MYSQL` to a connection string for a throwaway database; the tests recreate it.
 
-CI runs both on pull requests and on pushes to `main`.
+CI runs both, plus dependency and security checks, on pull requests and on pushes to `main`.

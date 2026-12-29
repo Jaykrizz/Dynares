@@ -1,3 +1,4 @@
+using DynaRes.Application.Accounts;
 using DynaRes.Application.Exports;
 using DynaRes.Application.Resumes;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ public static class DependencyInjection
     {
         services.AddScoped<ResumeService>();
         services.AddScoped<ResumeExportService>();
+        services.AddScoped<AccountDataService>();
         return services;
     }
 }

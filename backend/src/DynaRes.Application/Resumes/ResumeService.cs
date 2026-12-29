@@ -56,6 +56,11 @@ public sealed class ResumeService(IResumeRepository resumes, TimeProvider clock)
         return resume is null ? ResumeResult<ResumeDetail>.NotFound() : ResumeResult<ResumeDetail>.Ok(ToDetail(resume));
     }
 
+    public async Task<IReadOnlyList<ResumeDetail>> ListAllAsync(Guid userId, CancellationToken ct = default) =>
+        (await resumes.ListAllAsync(userId, ct)).Select(ToDetail).ToList();
+
+    public Task<int> DeleteAllAsync(Guid userId, CancellationToken ct = default) => resumes.RemoveAllAsync(userId, ct);
+
     public async Task<ResumeResult<ResumeDetail>> CreateAsync(Guid userId, CreateResumeCommand command, CancellationToken ct = default)
     {
         var templateKey = command.TemplateKey ?? Resume.DefaultTemplateKey;
