@@ -14,6 +14,11 @@ import { findProvider, ProviderId, PROVIDERS } from './providers';
 
 const KEY = 'test-key-1234';
 
+afterEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
 const content = (): ResumeContent => ({
   schemaVersion: 1,
   contact: {
