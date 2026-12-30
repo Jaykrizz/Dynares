@@ -27,6 +27,7 @@ class FakeApi {
     emailConfirmed: true,
     createdAtUtc: NOW,
   };
+  settings = { requireEmailVerification: false, passwordResetAvailable: true };
   registered: unknown = null;
   verified = false;
   deleted = false;
@@ -52,7 +53,27 @@ class FakeApi {
       });
     }
     if (key === 'POST /auth/register') {
+      if (this.settings.requireEmailVerification) {
+        this.registered = body;
+        return ok({ message: 'ok' }, 202);
+      }
+      if (this.registered) {
+        return fail(409, {
+          code: 'EmailTaken',
+          messages: ['An account with this email already exists.'],
+        });
+      }
       this.registered = body;
+      return ok({
+        accessToken: 'token',
+        expiresAtUtc: NOW,
+        user: { ...this.user, emailConfirmed: false },
+      });
+    }
+    if (key === 'GET /auth/settings') {
+      return ok(this.settings);
+    }
+    if (key === 'POST /auth/forgot-password') {
       return ok({ message: 'ok' }, 202);
     }
     if (key === 'POST /auth/verify-email') {
@@ -246,13 +267,53 @@ describe('User journeys', () => {
     sessionStorage.clear();
   });
 
-  it('signs up and verifies an email', async () => {
+  async function signUp(): Promise<void> {
     await go('/signup');
     await type('#displayName', 'Pat');
     await type('#email', 'pat@example.com');
     await type('#password', PASSWORD);
     await type('#confirm', PASSWORD);
     await click('Sign up');
+  }
+
+  it('signs up straight to the dashboard when verification is off', async () => {
+    await signUp();
+    expect(url()).toBe('/dashboard');
+    expect(root().textContent).not.toContain('Check your email');
+
+    await go('/settings');
+    expect(root().textContent).toContain('Member since');
+    expect(root().textContent).not.toContain('Not verified');
+  });
+
+  it('says when an email is already used and signs nobody in', async () => {
+    api.registered = {};
+    await signUp();
+    expect(url()).toBe('/signup');
+    expect(root().textContent).toContain('An account with this email already exists.');
+    expect(TestBed.inject(AuthService).isSignedIn()).toBe(false);
+  });
+
+  it('explains when password reset has no email to use', async () => {
+    api.settings.passwordResetAvailable = false;
+    await go('/forgot-password');
+    expect(root().textContent).toContain('Password reset is not available right now');
+    expect(root().querySelector('form')).toBeNull();
+
+    api.settings.passwordResetAvailable = true;
+    await go('/login');
+    await go('/forgot-password');
+    await type('#email', 'pat@example.com');
+    await click('Send reset link');
+    expect(root().textContent).toContain('a reset link is on its way');
+  });
+
+  it('signs up and verifies an email', async () => {
+    api.settings.requireEmailVerification = true;
+    await signUp();
+    expect(url()).toBe('/signup');
+    expect(root().textContent).toContain('Check your email');
+    expect(TestBed.inject(AuthService).isSignedIn()).toBe(false);
     expect(api.registered).toEqual({
       email: 'pat@example.com',
       password: PASSWORD,

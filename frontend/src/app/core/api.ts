@@ -8,6 +8,9 @@ export function errorCode(error: unknown): string | undefined {
 }
 
 export function errorMessages(error: unknown): string[] {
+  if (errorCode(error) === 'EmailUnavailable') {
+    return [(error as HttpErrorResponse).error.title];
+  }
   if (!(error instanceof HttpErrorResponse) || error.status === 0 || error.status >= 500) {
     return ['Something went wrong. Please try again.'];
   }

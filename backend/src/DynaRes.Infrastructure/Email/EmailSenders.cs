@@ -18,6 +18,10 @@ public sealed class EmailOptions
     public string FileDirectory { get; set; } = ".mail";
 
     public SmtpOptions Smtp { get; set; } = new();
+
+    /// <summary>False when SMTP is selected but no server is set.</summary>
+    public bool CanSend =>
+        !Provider.Equals("Smtp", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(Smtp.Host);
 }
 
 public sealed class SmtpOptions

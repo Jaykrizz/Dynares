@@ -11,7 +11,11 @@ import { emailValidators, FormErrors, FormState } from '../../shared/form-state'
   template: `
     <section class="card auth-card stack">
       <h1>Forgot your password?</h1>
-      @if (sent()) {
+      @if (auth.settings()?.passwordResetAvailable === false) {
+        <p class="alert alert-error" role="status">
+          Password reset is not available right now because email is not set up.
+        </p>
+      } @else if (sent()) {
         <p class="alert alert-success" role="status">
           If an account uses that email, a reset link is on its way.
         </p>
@@ -42,10 +46,14 @@ import { emailValidators, FormErrors, FormState } from '../../shared/form-state'
   `,
 })
 export class ForgotPassword {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   protected readonly state = new FormState();
   protected readonly sent = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({ email: ['', emailValidators] });
+
+  constructor() {
+    void this.auth.loadSettings();
+  }
 
   protected async submit(): Promise<void> {
     if (this.form.invalid) {

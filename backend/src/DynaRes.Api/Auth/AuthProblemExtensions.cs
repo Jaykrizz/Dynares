@@ -13,6 +13,8 @@ internal static class AuthProblemExtensions
             AuthError.EmailNotConfirmed => StatusCodes.Status403Forbidden,
             AuthError.LockedOut => StatusCodes.Status423Locked,
             AuthError.NotFound => StatusCodes.Status404NotFound,
+            AuthError.EmailTaken => StatusCodes.Status409Conflict,
+            AuthError.EmailUnavailable => StatusCodes.Status503ServiceUnavailable,
             AuthError.InvalidToken when controller.RouteData.Values["action"] as string == "Refresh" => StatusCodes.Status401Unauthorized,
             _ => StatusCodes.Status400BadRequest,
         };

@@ -1,6 +1,7 @@
 using System.Text;
 using DynaRes.Application.Abstractions;
 using DynaRes.Application.Accounts;
+using DynaRes.Infrastructure.Email;
 using Microsoft.AspNetCore.Identity;
 using System.Buffers.Text;
 using Microsoft.Extensions.Logging;
@@ -13,12 +14,15 @@ internal sealed class AuthService(
     TokenService tokens,
     IEmailSender email,
     IOptions<AuthOptions> options,
+    IOptions<EmailOptions> emailOptions,
     TimeProvider clock,
     ILogger<AuthService> logger) : IAuthService, IAccountService
 {
     private readonly AuthOptions _options = options.Value;
 
-    public async Task<AuthResult> RegisterAsync(string address, string password, string displayName, CancellationToken ct = default)
+    public AuthSettings Settings => new(_options.RequireEmailVerification, emailOptions.Value.CanSend);
+
+    public async Task<AuthResult<AuthSession?>> RegisterAsync(string address, string password, string displayName, CancellationToken ct = default)
     {
         address = address.Trim();
         var user = new AppUser
@@ -39,12 +43,17 @@ internal sealed class AuthService(
 
         if (passwordErrors.Count > 0)
         {
-            return AuthResult.Fail(AuthError.InvalidRequest, [.. passwordErrors]);
+            return AuthResult<AuthSession?>.Fail(AuthError.InvalidRequest, [.. passwordErrors]);
         }
 
         var existing = await users.FindByEmailAsync(address);
         if (existing is not null)
         {
+            if (!_options.RequireEmailVerification)
+            {
+                return EmailTaken();
+            }
+
             if (existing.EmailConfirmed)
             {
                 await email.SendAsync(new EmailMessage(address, "Your DynaRes account",
@@ -55,18 +64,27 @@ internal sealed class AuthService(
                 await SendConfirmationAsync(existing, ct);
             }
 
-            return AuthResult.Ok;
+            return AuthResult<AuthSession?>.Ok(null);
         }
 
         var created = await users.CreateAsync(user, password);
         if (!created.Succeeded)
         {
-            return Invalid(created);
+            // Another request can take the email after the check above.
+            return !_options.RequireEmailVerification && created.Errors.Any(e =>
+                e.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName))
+                ? EmailTaken()
+                : AuthResult<AuthSession?>.Fail(AuthError.InvalidRequest, [.. created.Errors.Select(e => e.Description)]);
         }
 
         logger.LogInformation("Account registered for user {UserId}", user.Id);
+        if (!_options.RequireEmailVerification)
+        {
+            return AuthResult<AuthSession?>.Ok(await CreateSessionAsync(user, Guid.CreateVersion7(), ct));
+        }
+
         await SendConfirmationAsync(user, ct);
-        return AuthResult.Ok;
+        return AuthResult<AuthSession?>.Ok(null);
     }
 
     public async Task<AuthResult> ConfirmEmailAsync(Guid userId, string token, CancellationToken ct = default)
@@ -84,6 +102,11 @@ internal sealed class AuthService(
 
     public async Task ResendConfirmationAsync(string address, CancellationToken ct = default)
     {
+        if (!_options.RequireEmailVerification)
+        {
+            return;
+        }
+
         var user = await users.FindByEmailAsync(address.Trim());
         if (user is { EmailConfirmed: false })
         {
@@ -113,7 +136,7 @@ internal sealed class AuthService(
 
         await users.ResetAccessFailedCountAsync(user);
 
-        if (_options.RequireConfirmedEmail && !user.EmailConfirmed)
+        if (MustVerify(user))
         {
             return AuthResult<AuthSession>.Fail(AuthError.EmailNotConfirmed, "Please verify your email before logging in.");
         }
@@ -156,6 +179,12 @@ internal sealed class AuthService(
             return invalid;
         }
 
+        if (MustVerify(user))
+        {
+            await tokens.RevokeFamilyAsync(stored.FamilyId, ct);
+            return invalid;
+        }
+
         return AuthResult<AuthSession>.Ok(await CreateSessionAsync(user, stored.FamilyId, ct));
     }
 
@@ -168,18 +197,35 @@ internal sealed class AuthService(
         }
     }
 
-    public async Task ForgotPasswordAsync(string address, CancellationToken ct = default)
+    public async Task<AuthResult> ForgotPasswordAsync(string address, CancellationToken ct = default)
     {
+        // Checked before the lookup so the response does not reveal whether the account exists.
+        if (!emailOptions.Value.CanSend)
+        {
+            return AuthResult.Fail(AuthError.EmailUnavailable, "Password reset is not available right now because email is not set up.");
+        }
+
         var user = await users.FindByEmailAsync(address.Trim());
         if (user is null)
         {
-            return;
+            return AuthResult.Ok;
         }
 
         var token = Encode(await users.GeneratePasswordResetTokenAsync(user));
         var link = Link($"/reset-password?userId={user.Id}&token={token}");
-        await email.SendAsync(new EmailMessage(user.Email!, "Reset your DynaRes password",
-            $"Use this link to choose a new password:\n\n{link}\n\nIf you did not ask for this, you can ignore this email."), ct);
+        try
+        {
+            await email.SendAsync(new EmailMessage(user.Email!, "Reset your DynaRes password",
+                $"Use this link to choose a new password:\n\n{link}\n\nIf you did not ask for this, you can ignore this email."), ct);
+        }
+        catch (Exception ex) when (!_options.RequireEmailVerification && ex is not OperationCanceledException)
+        {
+            // Mail may be half set up in this mode. An error here would reveal that the account exists,
+            // and the exception text can hold the address, so only its type is logged.
+            logger.LogError("Password reset email failed for user {UserId}: {ErrorType}", user.Id, ex.GetType().Name);
+        }
+
+        return AuthResult.Ok;
     }
 
     public async Task<AuthResult> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken ct = default)
@@ -210,7 +256,7 @@ internal sealed class AuthService(
     public async Task<bool> IsSessionValidAsync(Guid userId, string securityStamp, CancellationToken ct = default)
     {
         var user = await users.FindByIdAsync(userId.ToString());
-        return user is not null && TokenService.StampFor(user) == securityStamp;
+        return user is not null && !MustVerify(user) && TokenService.StampFor(user) == securityStamp;
     }
 
     public async Task<UserProfile?> GetProfileAsync(Guid userId, CancellationToken ct = default) =>
@@ -261,6 +307,11 @@ internal sealed class AuthService(
         logger.LogInformation("Account deleted for user {UserId}", userId);
         return AuthResult.Ok;
     }
+
+    private bool MustVerify(AppUser user) => _options.RequireEmailVerification && !user.EmailConfirmed;
+
+    private static AuthResult<AuthSession?> EmailTaken() =>
+        AuthResult<AuthSession?>.Fail(AuthError.EmailTaken, "An account with this email already exists. Log in or use a different email.");
 
     private async Task<AuthResult> ConfirmAsync(AppUser user, string password)
     {

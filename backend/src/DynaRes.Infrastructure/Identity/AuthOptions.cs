@@ -12,7 +12,12 @@ public sealed class AuthOptions
 
     public int AccessTokenMinutes { get; set; } = 15;
     public int RefreshTokenDays { get; set; } = 14;
-    public bool RequireConfirmedEmail { get; set; } = true;
+
+    /// <summary>
+    /// When false, new accounts are signed in right away and no verification email is sent.
+    /// They stay unverified, so turning this on later asks them to verify.
+    /// </summary>
+    public bool RequireEmailVerification { get; set; }
 
     /// <summary>Public URL of the web app, used in email links.</summary>
     public string FrontendBaseUrl { get; set; } = "";

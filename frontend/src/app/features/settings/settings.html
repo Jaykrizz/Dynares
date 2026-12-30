@@ -19,7 +19,10 @@
         <label for="email">Email</label>
         <input id="email" class="input" [value]="auth.user()?.email ?? ''" disabled />
         <span class="hint">
-          {{ auth.user()?.emailConfirmed ? 'Verified' : 'Not verified' }} · Member since
+          @if (auth.settings()?.requireEmailVerification) {
+            {{ auth.user()?.emailConfirmed ? 'Verified' : 'Not verified' }} ·
+          }
+          Member since
           {{ auth.user()?.createdAtUtc | date: 'mediumDate' }}
         </span>
       </div>

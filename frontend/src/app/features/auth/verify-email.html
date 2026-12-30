@@ -10,7 +10,9 @@
     }
     @default {
       <app-form-errors [errors]="state.errors()" />
-      @if (resent()) {
+      @if (auth.settings()?.requireEmailVerification === false) {
+        <p class="muted">You don't need to verify your email right now. You can log in.</p>
+      } @else if (resent()) {
         <p class="alert alert-success" role="status">
           If that account needs verifying, a new link is on its way.
         </p>

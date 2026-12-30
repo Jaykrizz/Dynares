@@ -18,6 +18,12 @@ interface SessionResponse {
   user: UserProfile;
 }
 
+/** How the API is set up for accounts. */
+export interface AuthSettings {
+  requireEmailVerification: boolean;
+  passwordResetAvailable: boolean;
+}
+
 /** Remembers that a session may exist. It holds no token. */
 const SESSION_HINT = 'dynares.session';
 
@@ -39,6 +45,8 @@ export class AuthService {
   private readonly session = signal<SessionResponse | null>(null);
   private refreshing: Promise<boolean> | null = null;
 
+  /** Null until loadSettings succeeds. */
+  readonly settings = signal<AuthSettings | null>(null);
   readonly user = computed(() => this.session()?.user ?? null);
   readonly isSignedIn = computed(() => this.session() !== null);
 
@@ -46,8 +54,30 @@ export class AuthService {
     return this.session()?.accessToken ?? null;
   }
 
-  register(email: string, password: string, displayName: string): Promise<unknown> {
-    return this.post('/auth/register', { email, password, displayName });
+  async loadSettings(): Promise<void> {
+    try {
+      this.settings.set(
+        await firstValueFrom(this.http.get<AuthSettings>(apiUrl('/auth/settings'))),
+      );
+    } catch {
+      // Pages work without this. The API still enforces the settings.
+    }
+  }
+
+  /** Returns true when the API signed the user in, or false when they must verify their email. */
+  async register(email: string, password: string, displayName: string): Promise<boolean> {
+    const result = await firstValueFrom(
+      this.http.post<SessionResponse | { message: string }>(
+        apiUrl('/auth/register'),
+        { email, password, displayName },
+        cookieRequest,
+      ),
+    );
+    if (!('accessToken' in result)) {
+      return false;
+    }
+    this.setSession(result);
+    return true;
   }
 
   verifyEmail(userId: string, token: string): Promise<unknown> {

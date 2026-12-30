@@ -50,13 +50,17 @@ public sealed class RequireClientHeaderAttribute : ActionFilterAttribute
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {
-        if (context.HttpContext.Request.Headers[HeaderName] != "web")
+        if (!IsPresent(context.HttpContext.Request))
         {
-            context.Result = new BadRequestObjectResult(new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Missing client header.",
-            });
+            context.Result = Missing();
         }
     }
+
+    public static bool IsPresent(HttpRequest request) => request.Headers[HeaderName] == "web";
+
+    public static BadRequestObjectResult Missing() => new(new ProblemDetails
+    {
+        Status = StatusCodes.Status400BadRequest,
+        Title = "Missing client header.",
+    });
 }

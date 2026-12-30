@@ -69,6 +69,7 @@ The API listens on http://localhost:5080.
 | `/health/ready` | The API can reach MySQL |
 | `/api/system/status` | Environment and database migration status |
 | `/api/auth/*` | Sign up, verify email, log in, refresh, log out, reset password |
+| `/api/auth/settings` | Whether email verification is required and password reset is available |
 | `/api/account` | Profile and account deletion (signed in) |
 | `/api/resumes` | Create, list, read, update, rename, duplicate, and delete resumes (signed in) |
 | `/swagger` | Swagger UI |
@@ -86,13 +87,28 @@ Open http://localhost:4200. The dev server forwards `/api` and `/health` to the 
 
 ## Accounts
 
-Users sign up, verify their email, and then log in. Every controller endpoint needs a signed-in user unless it is marked `[AllowAnonymous]`.
+Users sign up and go straight to their dashboard. Email verification is temporarily off; see [Email verification](#email-verification). Every controller endpoint needs a signed-in user unless it is marked `[AllowAnonymous]`.
 
 - The access token lasts 15 minutes and is kept only in browser memory.
 - The refresh token is an HttpOnly cookie scoped to `/api/auth`. Only its hash is stored, and each use replaces it. Reusing an old one ends that session.
 - Cookie-based endpoints require the `X-DynaRes-Client: web` header.
 - In development, emails are saved as text files in `backend/src/DynaRes.Api/.mail`. Open the newest file to find the verification or reset link.
 - Development makes a temporary signing key when `Auth:SigningKey` is empty.
+
+### Email verification
+
+`Auth__RequireEmailVerification` controls whether new users must verify their email. It is `false` by default in every environment. The web app reads it from the API, so changing it needs only an API restart.
+
+| | `false` (default) | `true` |
+| --- | --- | --- |
+| Sign up | Signs the user in; no email is sent | Sends a verification link; the user logs in after opening it |
+| Email already used | Shows a message saying so | Looks the same as a new sign-up and emails the owner |
+| Unverified accounts | Can log in with their password | Must verify first |
+| SMTP outside development | Optional | Required, or the API does not start |
+
+Accounts made while it is `false` stay unverified. Turning it to `true` signs them out and asks them to verify.
+
+Password reset always needs email. If SMTP is not set up, "Forgot password" says that reset is unavailable, gives the same answer for every address, and changes nothing. A user who forgets their password cannot get back in until email is set up.
 
 ## Resumes
 
@@ -156,7 +172,8 @@ Pick the API environment with `ASPNETCORE_ENVIRONMENT`. Outside development, sup
 - `ConnectionStrings__Default` (required)
 - `Auth__SigningKey` (required, at least 32 bytes)
 - `Auth__FrontendBaseUrl` (required, used in email links)
-- `Email__Smtp__Host`, `Email__Smtp__UserName`, `Email__Smtp__Password`, and `Email__From` for sending email
+- `Auth__RequireEmailVerification` (defaults to `false`; see [Email verification](#email-verification))
+- `Email__Smtp__Host`, `Email__Smtp__UserName`, `Email__Smtp__Password`, and `Email__From` for sending email (required when `Auth__RequireEmailVerification` is `true`)
 - `Auth__RefreshCookie__SameSite` and `Auth__RefreshCookie__Domain` if the web app and API are on different sites
 - `Cors__AllowedOrigins__0` (the frontend origin, if it differs from the API origin)
 - `Database__ServerVersion` (defaults to `8.0.36`)

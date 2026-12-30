@@ -82,9 +82,14 @@ public static class AuthSetup
             throw new InvalidOperationException("'Email:Provider' must be 'File' or 'Smtp'.");
         }
 
-        if (isSmtp && string.IsNullOrWhiteSpace(email.Smtp.Host))
+        if (!email.CanSend)
         {
-            throw new InvalidOperationException("'Email:Smtp:Host' is required when using SMTP.");
+            if (auth.RequireEmailVerification)
+            {
+                throw new InvalidOperationException("'Email:Smtp:Host' is required when using SMTP.");
+            }
+
+            app.Logger.LogWarning("Email is not set up, so password reset is unavailable.");
         }
 
         var cookie = app.Services.GetRequiredService<IOptions<RefreshCookieOptions>>().Value;

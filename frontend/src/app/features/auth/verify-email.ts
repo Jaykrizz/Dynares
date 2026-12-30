@@ -12,7 +12,7 @@ import { emailValidators, FormErrors, FormState } from '../../shared/form-state'
   templateUrl: './verify-email.html',
 })
 export class VerifyEmail {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
 
   protected readonly status = signal<'verifying' | 'verified' | 'failed' | 'resend'>('resend');
@@ -23,6 +23,7 @@ export class VerifyEmail {
   });
 
   constructor() {
+    void this.auth.loadSettings();
     const userId = this.query.get('userId');
     const token = this.query.get('token');
     if (userId && token) {

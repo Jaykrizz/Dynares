@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import {
   emailValidators,
@@ -19,6 +19,7 @@ import {
 })
 export class Signup {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   protected readonly state = new FormState();
   protected readonly hint = PASSWORD_HINT;
   protected readonly sentTo = signal<string | null>(null);
@@ -43,8 +44,11 @@ export class Signup {
     }
     const { displayName, email, password } = this.form.getRawValue();
     await this.state.run(async () => {
-      await this.auth.register(email.trim(), password, displayName.trim());
-      this.sentTo.set(email.trim());
+      if (await this.auth.register(email.trim(), password, displayName.trim())) {
+        await this.router.navigateByUrl('/dashboard');
+      } else {
+        this.sentTo.set(email.trim());
+      }
     });
   }
 }

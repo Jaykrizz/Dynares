@@ -38,6 +38,10 @@ export class Settings {
 
   protected readonly deleteForm = this.fb.group({ password: ['', Validators.required] });
 
+  constructor() {
+    void this.auth.loadSettings();
+  }
+
   protected async save(): Promise<void> {
     this.saved.set(false);
     if (this.profileForm.invalid) {

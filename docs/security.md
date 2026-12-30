@@ -6,6 +6,15 @@
 - Every resume query is filtered by the signed-in user's id. Another user's resume returns 404.
 - Access tokens are checked against the user's current security stamp, so deleting an account or resetting a password ends existing sessions.
 
+## Email verification
+
+`Auth__RequireEmailVerification` is `false` by default, as a temporary choice so sign-up works without email. Set it to `true`, with SMTP configured, to require verification. While it is `false`:
+
+- Anyone can sign up with an address they do not own.
+- Sign-up says when an email is already used, so it reveals which addresses have accounts. The `RateLimits:Email` limit slows down guessing.
+- Accounts stay marked as unverified. Turning the setting on ends their sessions and asks them to verify.
+- The API can start without SMTP. Password reset then returns 503 for every address, before looking up the account. If a configured mail server fails, the response is the same as for an unknown address.
+
 ## Token storage
 
 - The access token (15 minutes) lives only in the Angular app's memory.
@@ -16,7 +25,7 @@
 ## CSRF
 
 - API calls use a bearer token in the `Authorization` header, which browsers do not attach automatically.
-- The cookie-based endpoints (`login`, `refresh`, `logout`) require the `X-DynaRes-Client: web` header. A cross-site page cannot send it without passing a CORS preflight.
+- The cookie-based endpoints (`login`, `refresh`, `logout`, and `register` when it signs the user in) require the `X-DynaRes-Client: web` header. A cross-site page cannot send it without passing a CORS preflight.
 - The refresh cookie is `SameSite=Strict`. If the API and app are ever hosted on different sites, keep them under one registrable domain so this setting can stay.
 
 ## CORS

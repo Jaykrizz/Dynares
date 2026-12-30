@@ -44,6 +44,7 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Default", MySql ?? "Server=unused;Database=unused");
         builder.UseSetting("RateLimits:Enabled", "false");
+        builder.UseSetting("Auth:RequireEmailVerification", "true");
         builder.UseSetting("Auth:SigningKey", new string('k', 48));
         builder.ConfigureServices(services =>
         {

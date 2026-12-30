@@ -14,14 +14,33 @@ namespace DynaRes.Api.Controllers;
 [RequestSizeLimit(16 * 1024)]
 public sealed class AuthController(IAuthService auth, RefreshCookie cookie) : ControllerBase
 {
+    /// <summary>Tells the web app how sign-up and password reset work on this server.</summary>
+    [HttpGet("settings")]
+    [ProducesResponseType<AuthSettings>(StatusCodes.Status200OK)]
+    public IActionResult Settings() => Ok(auth.Settings);
+
+    /// <summary>Starts a session, or returns 202 when the email must be verified first.</summary>
     [HttpPost("register")]
     [EnableRateLimiting(RateLimits.Email)]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<MessageResponse>(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken ct)
     {
+        // Registering sets the refresh cookie only when verification is off.
+        if (!auth.Settings.RequireEmailVerification && !RequireClientHeaderAttribute.IsPresent(Request))
+        {
+            return RequireClientHeaderAttribute.Missing();
+        }
+
         var result = await auth.RegisterAsync(request.Email, request.Password, request.DisplayName, ct);
-        return result.Succeeded
-            ? Accepted(new MessageResponse("Check your email to verify your account."))
-            : this.AuthProblem(result.Error, result.Messages);
+        if (!result.Succeeded)
+        {
+            return this.AuthProblem(result.Error, result.Messages);
+        }
+
+        return result.Value is { } session
+            ? StartSession(session)
+            : Accepted(new MessageResponse("Check your email to verify your account."));
     }
 
     [HttpPost("verify-email")]
@@ -89,8 +108,10 @@ public sealed class AuthController(IAuthService auth, RefreshCookie cookie) : Co
     [EnableRateLimiting(RateLimits.Email)]
     public async Task<IActionResult> ForgotPassword(EmailRequest request, CancellationToken ct)
     {
-        await auth.ForgotPasswordAsync(request.Email, ct);
-        return Accepted(new MessageResponse("If an account uses that email, a reset link is on its way."));
+        var result = await auth.ForgotPasswordAsync(request.Email, ct);
+        return result.Succeeded
+            ? Accepted(new MessageResponse("If an account uses that email, a reset link is on its way."))
+            : this.AuthProblem(result.Error, result.Messages);
     }
 
     [HttpPost("reset-password")]
